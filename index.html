@@ -1,0 +1,3012 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16171b">
+  <title>Задачі</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta charset="utf-8">
+  <style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1f2328;
+    --muted: #8a9099;
+    --line: #eef0f2;
+    --hover: #f5f6f8;
+    --accent: #2f80ed;
+    --danger: #e5484d;
+    --ok: #27ae60;
+    --star: #f2b01e;
+    --radius: 10px;
+    --tap: 44px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  body.no-scroll { overflow: hidden; }
+
+  /* Темна тема */
+  :root[data-theme="dark"] {
+    --bg: #16181b;
+    --fg: #e6e8eb;
+    --muted: #8b929b;
+    --line: #2a2e33;
+    --hover: #1f2226;
+  }
+  :root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { color-scheme: dark; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .muted { color: var(--muted); }
+
+  /* ---- Верхня панель ---- */
+  .topbar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .sub-h1 { font-size: 20px; margin: 6px 0 8px; }
+  .undo-bar { display: flex; gap: 6px; margin-left: auto; flex: none; }
+  .undo-btn {
+    width: 40px; height: 36px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--bg); color: var(--fg); font-size: 20px; cursor: pointer; line-height: 1;
+  }
+  .undo-btn:disabled { opacity: .3; cursor: default; }
+  /* Телефон: меню внизу, тож верхня смуга лише для статусу збереження — без зайвої висоти */
+  @media (max-width: 719px) {
+    .topbar { padding: 0 16px; border-bottom: 0; min-height: 0; }
+    .save-status:not(:empty) { padding: 6px 0; }
+  }
+  .save-status { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .save-status.saving::before { content: "●"; color: var(--accent); animation: pulse 1s infinite; }
+  .save-status.saved { color: var(--ok); }
+  .save-status.error { color: var(--danger); }
+  .save-status.offline { color: #d08a00; }
+  .save-status.offline::before { content: "⚠"; }
+  .save-status button {
+    border: 1px solid var(--danger); color: var(--danger); background: none;
+    border-radius: 6px; padding: 4px 10px; font-size: 12px;
+  }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 12px 12px 96px; }
+  .count { font-size: 13px; margin: 8px 4px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 48px; padding: 0 16px; }
+
+  /* ---- Меню відображення ---- */
+  .view-bar { display: flex; gap: 8px; margin-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+  .view-bar::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 36px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+    font-size: 14px; color: var(--muted); white-space: nowrap; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] {
+    color: var(--accent); border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+
+  /* ---- Поле «нова задача / новий проєкт» ---- */
+  .new-task { display: flex; gap: 8px; }
+  .new-task-bottom { margin-top: 12px; }
+  .parent-link {
+    display: block; width: 100%; min-height: var(--tap); margin-top: 6px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--hover);
+    color: var(--accent); font-size: 16px; text-align: left; cursor: pointer;
+  }
+  .parent-link:disabled { color: var(--muted); cursor: default; }
+  .child-links { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+  .child-links .child-link { margin-top: 0; }
+  .child-link.is-done { color: var(--muted); text-decoration: line-through; }
+  .child-empty { color: var(--muted); font-size: 15px; padding: 6px 2px; }
+  .new-task input {
+    flex: 1; min-width: 0; height: var(--tap); padding: 0 14px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--hover);
+  }
+  .new-task input:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+  .new-task button {
+    width: var(--tap); height: var(--tap); flex: none;
+    border: 0; border-radius: var(--radius); background: var(--accent); color: #fff; font-size: 22px;
+  }
+
+  /* ---- Рядок задачі: назва, дата, ★, ✏️ ---- */
+  .task {
+    --depth: 0;
+    display: flex; align-items: center; gap: 4px;
+    min-height: 52px;
+    padding: 4px 4px 4px calc(6px + min(var(--depth), 6) * 18px);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer; user-select: none;
+  }
+
+  /* + / − для груп (без обводки, велика зона натискання) */
+  .tree-toggle {
+    flex: none; width: 32px; height: 40px; padding: 0;
+    border: 0; background: none;
+    font-size: 24px; line-height: 1; font-weight: 500; color: var(--muted); cursor: pointer;
+  }
+  .tree-toggle[aria-expanded="true"] { color: var(--accent); }
+  .tree-spacer { flex: none; width: 32px; }
+  .task-crumb { font-size: 12px; color: var(--muted); margin-bottom: 1px; word-break: break-word; }
+  .task:active { background: var(--hover); }
+  .task.is-open { background: var(--hover); border-bottom-color: transparent; }
+  .task.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+  .task.is-ctx { opacity: .5; }
+
+  .task-main { flex: 1; min-width: 0; padding: 6px 0; }
+  .task-title { word-break: break-word; }
+  .task-sub { font-size: 12px; color: var(--accent); margin-top: 2px; }
+  .task-date { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; padding: 0 4px; }
+  .task-date.overdue { color: var(--danger); font-weight: 600; }
+  .task-repeat { flex: none; font-size: 12px; opacity: .75; padding: 0 2px; }
+  .repeat-row { display: flex; gap: 8px; align-items: center; }
+  .repeat-row select { flex: 1; min-width: 0; }
+  .repeat-n { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .repeat-n[hidden] { display: none; }
+  .repeat-n input { width: 64px; }
+
+  .row-btn {
+    flex: none; width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 50%; background: none; cursor: pointer;
+    font-size: 20px; line-height: 1;
+  }
+  .row-btn:active { background: var(--line); }
+  .star-btn { color: #c4c9d0; }
+  .star-btn.on { color: var(--star); }
+  .edit-btn { font-size: 17px; opacity: .75; }
+
+  /* ---- Іконки дій під задачею ---- */
+  .actions {
+    --depth: 0;
+    display: flex; flex-wrap: wrap; gap: 6px;
+    padding: 0 12px 12px calc(12px + min(var(--depth), 6) * 18px);
+    background: var(--hover);
+    border-bottom: 1px solid var(--line);
+  }
+  .icon-act {
+    width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    font-size: 20px; line-height: 1; cursor: pointer;
+  }
+  .icon-act[aria-pressed="true"] {
+    border-color: var(--accent); color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  }
+  .icon-act.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .icon-act:disabled { opacity: .3; cursor: default; }
+
+  /* ---- Поле нової підзадачі ---- */
+  .sub-input {
+    --depth: 0;
+    padding: 8px 12px 8px calc(12px + min(var(--depth), 6) * 18px);
+    border-bottom: 1px solid var(--line);
+  }
+  .sub-input input {
+    width: 100%; height: 40px; padding: 0 12px;
+    border: 1px solid var(--accent); border-radius: 8px; outline: none;
+  }
+
+  /* ---- Проєкти ---- */
+  .proj-row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; padding: 10px 12px;
+    border-bottom: 1px solid var(--line); cursor: pointer;
+  }
+  .proj-row:active { background: var(--hover); }
+  .proj-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--accent)); }
+  .proj-name { flex: 1; min-width: 0; font-weight: 500; word-break: break-word; }
+  .proj-count { flex: none; font-size: 13px; color: var(--muted); }
+  .chev { flex: none; font-size: 22px; color: var(--muted); line-height: 1; }
+
+  .proj-head { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+  .proj-title { flex: 1; min-width: 0; font-size: 20px; margin: 0; word-break: break-word; }
+  .proj-title input {
+    width: 100%; height: var(--tap); padding: 0 10px; font-size: 18px;
+    border: 1px solid var(--accent); border-radius: 8px; outline: none;
+  }
+
+  /* ---- Сторінка редагування ---- */
+  .icon-btn {
+    flex: none; width: var(--tap); height: var(--tap); padding: 0;
+    border: 0; border-radius: 50%; background: none; font-size: 20px; color: var(--fg); cursor: pointer;
+  }
+  .icon-btn:active { background: var(--line); }
+
+  .editor { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
+  .editor-bar {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .editor-bar h2 { flex: 1; font-size: 17px; margin: 0; }
+  .editor-body { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+
+  .field { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .field input, .field select, .field textarea {
+    display: block; width: 100%; margin-top: 4px;
+    min-height: var(--tap); padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg);
+    font-size: 16px;
+  }
+  .field textarea { resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+  .field-row { display: flex; gap: 12px; }
+  /* Поля редагування: по одному в рядок; «половинні» (статус, пріоритет, термін, проєкт) — по два */
+  .edit-fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  .edit-fields > * { grid-column: 1 / -1; min-width: 0; }
+  .edit-fields > .ef-half { grid-column: auto; }
+  .fo-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .fo-row:last-child { border-bottom: 0; }
+  .fo-name { flex: 1; font-size: 15px; }
+  .chip-add { font-size: 18px; min-width: 44px; font-weight: 600; }
+  .task.is-cut { opacity: .45; }
+  .task.is-cut .task-title::after { content: "  ✂ вирізано"; font-size: 12px; color: var(--accent); }
+  .ac-label { display: flex; align-items: center; gap: 8px; }
+  .ac-label input { width: 20px; height: 20px; }
+  .ac-ico { display: inline-block; width: 24px; text-align: center; font-size: 18px; }
+  .field-row .field { flex: 1; min-width: 0; }
+
+  .check-field { display: flex; align-items: center; gap: 10px; min-height: var(--tap); margin-bottom: 10px; font-size: 16px; }
+  .check-field input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+  .pick-list { margin-top: 6px; max-height: 220px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .pick-list:empty::before { content: "Немає задач для вибору"; display: block; padding: 10px 12px; }
+  .pick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--fg); }
+  .pick:last-child { border-bottom: 0; }
+  .pick input { width: 18px; height: 18px; margin: 0; flex: none; }
+
+  .meta-info { font-size: 13px; color: var(--muted); margin: 6px 0 16px; }
+
+  .btn { height: var(--tap); padding: 0 20px; border-radius: var(--radius); border: 0; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-save { flex: none; height: 40px; padding: 0 18px; }
+  .btn-danger { background: none; color: var(--danger); border: 1px solid var(--danger); }
+  .btn-danger.confirm { background: var(--danger); color: #fff; }
+  .btn-wide { width: 100%; }
+
+  /* ---- Налаштування ---- */
+  .set-h { font-size: 15px; margin: 18px 4px 8px; }
+  .set-hint { font-size: 13px; color: var(--muted); margin: -2px 4px 8px; }
+  .set-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 52px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 15px;
+  }
+  .set-row:last-child { border-bottom: 0; }
+  .set-row input, .set-row select {
+    flex: none; width: 110px; min-height: 40px; padding: 4px 8px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 16px;
+  }
+
+  .st-row {
+    display: grid; grid-template-columns: 44px 1fr auto; gap: 6px 8px; align-items: center;
+    padding: 8px 10px; border-bottom: 1px solid var(--line);
+  }
+  .st-row:last-child { border-bottom: 0; }
+  .st-color { width: 40px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .st-name {
+    min-width: 0; min-height: 40px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-size: 16px;
+  }
+  .st-tools { grid-column: 2 / 4; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .st-flag { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; margin-right: 6px; }
+  .st-flag input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+  .st-btn {
+    width: 40px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg); color: var(--fg); font-size: 16px; cursor: pointer;
+  }
+  .st-btn:disabled { opacity: .3; cursor: default; }
+  .st-btn.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .st-spacer { flex: 1; }
+  .btn-ghost { background: none; color: var(--accent); border: 1px dashed var(--accent); }
+
+  @media (min-width: 720px) {
+    .task:hover { background: var(--hover); }
+    .proj-row:hover { background: var(--hover); }
+  }
+</style>
+
+</head>
+<body>
+  <header class="topbar">
+    <nav id="main-nav" class="nav" aria-label="Розділи">
+      <button type="button" data-page="gtd"><span class="nav-ico">◎</span><span>GTD</span></button>
+      <button type="button" data-page="tasks" aria-current="page"><span class="nav-ico">☰</span><span>Задачі</span></button>
+      <button type="button" data-page="projects"><span class="nav-ico">▤</span><span>Проєкти</span></button>
+      <button type="button" data-page="settings"><span class="nav-ico">⚙</span><span>Налаштування</span></button>
+    </nav>
+    <div id="save-status" class="save-status" aria-live="polite"></div>
+  </header>
+
+  <main class="container">
+    <!-- ===== Задачі ===== -->
+    <section class="page" data-page="tasks">
+      <div class="view-bar" role="group" aria-label="Відображення">
+        <button type="button" id="chip-completed" class="chip" aria-pressed="false">✓ Виконані</button>
+        <button type="button" id="chip-favorites" class="chip" aria-pressed="false">★ Обрані</button>
+        <span class="undo-bar">
+          <button type="button" class="undo-btn" data-undo title="Відмінити останню дію" aria-label="Відмінити" disabled>↶</button>
+          <button type="button" class="undo-btn" data-redo title="Повернути відмінену дію" aria-label="Повернути" disabled>↷</button>
+        </span>
+      </div>
+      <div id="task-list" class="task-list" role="list"></div>
+      <p id="empty-state" class="empty" hidden></p>
+      <form id="new-task-form" class="new-task new-task-bottom" autocomplete="off">
+        <input id="new-task-title" type="text" placeholder="Нова задача" maxlength="500" enterkeyhint="done">
+        <button type="submit" aria-label="Додати задачу">＋</button>
+      </form>
+    </section>
+
+    <!-- ===== GTD ===== -->
+    <section class="page" data-page="gtd" hidden>
+      <div class="view-bar" role="group" aria-label="Відображення">
+        <button type="button" id="chip-gtd-favorites" class="chip" aria-pressed="false">★ Обрані</button>
+        <button type="button" id="chip-gtd-add" class="chip chip-add" aria-label="Нова задача в «Зараз»" title="Нова задача в «Зараз»">＋</button>
+        <span class="undo-bar">
+          <button type="button" class="undo-btn" data-undo title="Відмінити останню дію" aria-label="Відмінити" disabled>↶</button>
+          <button type="button" class="undo-btn" data-redo title="Повернути відмінену дію" aria-label="Повернути" disabled>↷</button>
+        </span>
+      </div>
+      <div id="gtd-list" class="task-list" role="list"></div>
+      <p id="gtd-empty" class="empty" hidden>Робочих задач немає.</p>
+    </section>
+
+    <!-- ===== Проєкти ===== -->
+    <section class="page" data-page="projects" hidden>
+      <div id="projects-list-view">
+        <form id="new-project-form" class="new-task" autocomplete="off">
+          <input id="new-project-name" type="text" placeholder="Новий проєкт" maxlength="200" enterkeyhint="done">
+          <button type="submit" aria-label="Додати проєкт">＋</button>
+        </form>
+        <div id="project-list" class="task-list" role="list"></div>
+        <p id="projects-empty" class="empty" hidden>Проєктів поки немає. Додай перший вище.</p>
+      </div>
+
+      <div id="project-view" hidden>
+        <div class="proj-head">
+          <button type="button" id="project-back" class="icon-btn" aria-label="До списку проєктів" title="До списку проєктів">←</button>
+          <h2 id="project-title" class="proj-title"></h2>
+          <button type="button" id="project-rename" class="icon-btn" aria-label="Перейменувати проєкт" title="Перейменувати проєкт">✏️</button>
+        </div>
+        <form id="project-task-form" class="new-task" autocomplete="off">
+          <input id="project-task-title" type="text" placeholder="Нова задача в проєкті" maxlength="500" enterkeyhint="done">
+          <button type="submit" aria-label="Додати задачу в проєкт">＋</button>
+        </form>
+        <div id="project-tasks" class="task-list" role="list"></div>
+        <p id="project-empty" class="empty" hidden>У проєкті ще немає задач.</p>
+      </div>
+    </section>
+
+    <!-- ===== Налаштування ===== -->
+    <section class="page" data-page="settings" hidden>
+      <button type="button" class="rules-link" data-goto="rules"><span>📋 Правила застосунку</span><span>→</span></button>
+      <button type="button" class="rules-link" data-goto="fields"><span>🧩 Поля сторінки редагування</span><span>→</span></button>
+      <button type="button" class="rules-link" data-goto="statuses"><span>🏷 Статуси</span><span>→</span></button>
+      <button type="button" class="rules-link" data-goto="actions"><span>🔘 Кнопки дій задачі</span><span>→</span></button>
+      <h2 class="set-h">Загальні</h2>
+      <div class="set-card">
+        <label class="set-row">
+          <span>«Останні виконані» — за останні, годин</span>
+          <input id="set-recent-hours" type="number" min="1" max="720" step="1" inputmode="numeric">
+        </label>
+        <label class="set-row">
+          <span>Тема</span>
+          <select id="set-theme">
+            <option value="light">Світла</option>
+            <option value="dark">Темна</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- ===== Поля сторінки редагування (відкривається з «Налаштувань») ===== -->
+    <section class="page" data-page="fields" hidden>
+      <div class="rules-top">
+        <button type="button" class="btn btn-ghost" data-goto="settings">← Налаштування</button>
+      </div>
+      <h1 class="sub-h1">Поля сторінки редагування</h1>
+      <p class="set-hint">Порядок полів на сторінці редагування задачі.</p>
+      <div id="field-order" class="set-card"></div>
+    </section>
+
+    <!-- ===== Кнопки дій задачі (відкривається з «Налаштувань» або ⚙ у рядку дій) ===== -->
+    <section class="page" data-page="actions" hidden>
+      <div class="rules-top">
+        <button type="button" class="btn btn-ghost" data-goto="settings">← Налаштування</button>
+      </div>
+      <h1 class="sub-h1">Кнопки дій задачі</h1>
+      <p class="set-hint">Які кнопки показувати, коли натискаєш на задачу, і в якому порядку.</p>
+      <div id="actions-cfg" class="set-card"></div>
+    </section>
+
+    <!-- ===== Статуси (відкривається з «Налаштувань») ===== -->
+    <section class="page" data-page="statuses" hidden>
+      <div class="rules-top">
+        <button type="button" class="btn btn-ghost" data-goto="settings">← Налаштування</button>
+      </div>
+      <h1 class="sub-h1">Статуси</h1>
+      <p class="set-hint">«Виконано» — статус завершеної задачі. «GTD» — робочий статус: задачі з ним потрапляють у GTD.</p>
+      <div id="status-list" class="set-card"></div>
+      <button type="button" id="status-add" class="btn btn-ghost btn-wide">+ Додати статус</button>
+    </section>
+
+    <!-- ===== Правила (сторінка відкривається з «Налаштувань») ===== -->
+<style>
+  .rules-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .rules h2 { font-size: 17px; margin: 18px 0 6px; }
+  .rules ul { margin: 0; padding-left: 20px; }
+  .rules li { margin: 4px 0; line-height: 1.4; }
+  .rules .upd { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+  .rules-link {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    min-height: var(--tap); padding: 0 14px; margin-bottom: 14px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--hover);
+    color: var(--fg); font-size: 16px; cursor: pointer; text-align: left;
+  }
+</style>
+
+<section class="page rules" data-page="rules" hidden>
+  <div class="rules-top">
+    <button type="button" class="btn btn-ghost" data-goto="settings">← Налаштування</button>
+  </div>
+  <h1 style="font-size:20px;margin:6px 0 2px">Правила застосунку</h1>
+  <p class="upd">Оновлено: 06.12.2026, версія 27</p>
+
+  <h2>Загальне</h2>
+  <ul>
+    <li>Застосунок для задач і проєктів на Google Apps Script, дані — у Google-таблиці.</li>
+    <li>Зручний для телефону: великі кнопки, меню знизу екрана.</li>
+    <li>Доступ мають два акаунти: isfedorenko@gmail.com і 2regfed@gmail.com.</li>
+    <li>З кожної сторінки можна перейти в меню (зліва направо): GTD, Задачі, Проєкти, Налаштування.</li>
+    <li>Напису «ToDo» вгорі сторінок немає. Кнопки ↶ «Відмінити останню дію» і ↷ «Повернути відмінену дію» — праворуч у рядку з «★ Обрані» (на аркушах «Задачі» і GTD).</li>
+    <li>↶ ↷ працюють для змін задач: створення, редагування, виконання, ★, пересування, вирізання/вставлення, видалення (задача повертається з аркуша Tasks_Deleted), а також порядку GTD. Пов'язані зміни, зроблені однією дією (напр. перенесення з підзадачами), відміняються разом. Історія — до 50 кроків, у межах відкритої сторінки (після перезавантаження починається заново). Налаштування (статуси, поля, кнопки, тема) і проєкти через ↶ не відміняються.</li>
+    <li>Застосунок відкривається через сторінку Google Sites — там немає сірого рядка Google «Это приложение создано пользователем Google Apps Script». На сайті немає назви й порожньої смуги вгорі; застосунок займає екран телефону, сторінка не прокручується. Кружок «ⓘ» унизу ліворуч додає сам Google Sites — прибрати його не можна, тому під застосунком залишено для нього місце.</li>
+    <li>На телефоні кнопка або жест «Назад» не викидає із застосунку на порожню сторінку: з'являється вікно «Покинути застосунок?» з кнопками «Вийти» і «Залишитися». Повторне «Назад» при відкритому вікні — вихід; дотик поза вікном — залишитися.</li>
+    <li>Код розбито на окремі файли за сторінками й функціями.</li>
+  </ul>
+
+  <h2>Рядок задачі</h2>
+  <ul>
+    <li>У рядку лише: назва, дата, 🔁 (якщо задача регулярна), ★ (вмикається й вимикається одразу) і ✏️ (відкриває редагування). Статус не показується.</li>
+    <li>Натискання на задачу відкриває рядок кнопок-іконок без підписів (на аркушах «Задачі» і GTD однаковий): ✓ виконати, ↳ додати підзадачу, ＋ додати задачу після цієї, ↑ ↓ пересунути, ⇤ винести рівнем вище, ⇥ зробити підзадачею попередньої, режим GTD (⇢ / ⇉ / ⊘), ✂ вирізати / 📌 вставити, 🗑 видалити, ⚙ налаштувати ці кнопки.</li>
+    <li>Які з цих кнопок показувати і в якому порядку — на сторінці «Кнопки дій задачі» (з Налаштувань або через ⚙).</li>
+    <li>↳ — поле з'являється одразу під задачею; нова підзадача стає на початок списку підзадач, наступні з того самого поля — по черзі за нею.</li>
+    <li>＋ — нова задача з тією самою надзадачею, що й ця, одразу після неї (після всієї її гілки); наступні з того самого поля — по черзі за нею.</li>
+    <li>✂ вирізає задачу (вона блідне з позначкою «вирізано»); тоді на інших задачах замість ✂ — 📌: вставляє вирізану задачу (разом з її підзадачами) підзадачею на початок. На самій вирізаній задачі — ✕ скасувати. Вставити задачу саму в себе чи у власну підзадачу не можна.</li>
+    <li>Кнопки «⇅ Порядок» угорі аркушів немає: пересування — кнопками дій задачі. На аркуші «Задачі»: ↑ ↓ — порядок серед сусідів у дереві, ⇤ — рівнем вище, ⇥ — зробити підзадачею попередньої. На GTD — лише ↑ ↓ (⇤ ⇥ там не показуються).</li>
+  </ul>
+
+  <h2>Аркуш «Задачі»</h2>
+  <ul>
+    <li>Задачі показані деревом. Ліворуч у групах — «+» (розгорнути) і «−» (згорнути), без обводки.</li>
+    <li>Кнопка «Виконані» по колу: «Виконані» — додає останні виконані → «Всі виконані» — показує всі виконані → «Не виконані» — ховає виконані.</li>
+    <li>«Останні виконані» — виконані за останні 24 години; кількість годин змінюється в Налаштуваннях.</li>
+    <li>«★ Обрані» — лише обрані задачі.</li>
+    <li>Поле «Нова задача» — у самому низу, під деревом.</li>
+    <li>Лічильника «N задач · виконано M» немає.</li>
+  </ul>
+
+  <h2>Підзадачі</h2>
+  <ul>
+    <li>Нова підзадача отримує від надзадачі проєкт, дату і ★; стає на початок списку підзадач.</li>
+    <li>Коли задачу переносять під іншу надзадачу (стрілками ⇤ ⇥ або ✂ → 📌), вона отримує проєкт, дату і ★ нової надзадачі.</li>
+    <li>Копіюються лише заповнені значення: порожня дата надзадачі не стирає власну, ★ лише ставиться.</li>
+  </ul>
+
+  <h2>Дата «сьогодні»</h2>
+  <ul>
+    <li>Задача з датою «сьогодні» автоматично отримує ★.</li>
+    <li>Задача з датою «сьогодні» автоматично показується на аркуші GTD (якщо вона не виконана) — навіть якщо за звичайними правилами GTD її там не було б.</li>
+  </ul>
+
+  <h2>Регулярні задачі</h2>
+  <ul>
+    <li>У редакторі є поле «Повторення» (після «Термін»): не повторювати / щодня / щотижня / щомісяця / щороку, і «кожні N» — напр. кожні 2 тижні.</li>
+    <li>Якщо в регулярної задачі немає терміну, при збереженні ставиться сьогоднішня дата.</li>
+    <li>Коли регулярну задачу виконують, одразу після неї з'являється така сама нова задача (назва, надзадача, проєкт, опис, пріоритет, теги, режим GTD, попередні задачі, повторення) з наступною датою. У виконаної задачі повторення знімається.</li>
+    <li>Наступна дата рахується від терміну виконаної задачі з обраним кроком і завжди пізніша за сьогодні — пропущені дати не накопичуються. Для «щомісяця» 31-ше число в коротшому місяці стає останнім днем місяця.</li>
+    <li>★ переходить на нову задачу, якщо її ставили вручну; автоматична ★ «сьогодні» не переходить.</li>
+    <li>У рядку регулярної задачі — значок 🔁 (підказка показує частоту).</li>
+    <li>↶ відміняє виконання разом зі створеною новою задачею.</li>
+  </ul>
+
+  <h2>Редагування задачі</h2>
+  <ul>
+    <li>Окрема сторінка на весь екран з усіма полями задачі.</li>
+    <li>Порядок полів задається на сторінці «Поля сторінки редагування» (з Налаштувань, ↑ ↓). Статус, пріоритет, термін і проєкт — вузькі поля: два поспіль стають в один рядок.</li>
+    <li>Кнопка «Зберегти» закріплена вгорі справа й зберігає всі поля.</li>
+    <li>Якщо вийти, не натиснувши «Зберегти», зміни не зберігаються.</li>
+    <li>Надзадачу в редакторі вибрати не можна: поле «Надзадача» лише показує її назву, і натискання на неї відкриває редагування надзадачі (незбережені зміни поточної задачі при цьому не зберігаються). Змінити надзадачу можна кнопками дій ⇤ ⇥ на аркуші «Задачі» або кнопками ✂ → 📌.</li>
+    <li>Поле «Підзадачі» — список підзадач цієї задачі (виконані — закреслені, з ✓); натискання на підзадачу відкриває її редагування (так само, як з надзадачею). Якщо підзадач немає — «— немає —».</li>
+    <li>Поле «Підзадачі в GTD»: «По черзі — лише наступна підзадача» / «Показувати всі підзадачі одразу» / «Не показувати (разом з підзадачами)».</li>
+  </ul>
+
+  <h2>Видалення</h2>
+  <ul>
+    <li>Видалена задача разом з усіма підзадачами вирізається з аркуша Tasks і переноситься на окремий аркуш Tasks_Deleted у Google-таблиці.</li>
+  </ul>
+
+  <h2>Аркуш GTD</h2>
+  <ul>
+    <li>Показує лише конкретні наступні дії, без пояснювального тексту зверху.</li>
+    <li>Дія — задача в робочому статусі (статус із позначкою «GTD» у Налаштуваннях; не «виконано», «скасовано», «очікує»), над якою в дереві немає інших робочих задач, що мають іти раніше.</li>
+    <li>Надзадача не показується, поки всі її підзадачі не виконані.</li>
+    <li>Режим підзадач: ⇢ по черзі — лише перша підзадача; ⇉ — усі підзадачі одразу; ⊘ — задача не показується разом з усіма підзадачами.</li>
+    <li>Над назвою дії — шлях її надзадач.</li>
+    <li>«★ Обрані» — лише обрані дії.</li>
+    <li>Угорі після «★ Обрані» — кнопка «＋»: відкриває поле вгорі списку для нової задачі, яка додається підзадачею в задачу «Зараз» і успадковує її ★. Якщо задачі «Зараз» немає, вона створюється (з ★ і режимом «показувати всі підзадачі»).</li>
+    <li>Пересування в GTD — лише кнопками дій ↑ ↓; кнопок «Винести рівнем вище» (⇤) і «Зробити підзадачею попередньої» (⇥) на GTD немає.</li>
+    <li>Порядок дій за замовчуванням — як у дереві аркуша «Задачі». Нова дія стає туди, де її задача стоїть у дереві.</li>
+    <li>↑ ↓ у GTD змінюють окремий порядок GTD і НЕ змінюють порядок на аркуші «Задачі».</li>
+  </ul>
+
+  <h2>Збереження й офлайн</h2>
+  <ul>
+    <li>Зміни показуються одразу й зберігаються в таблицю у фоні; угорі видно «Зберігаю… / Збережено».</li>
+    <li>Якщо інтернет пропав, коли застосунок уже відкритий, можна далі працювати: зміни стають у чергу й зберігаються в пам'яті телефону; угорі — «Офлайн · змін чекають: N».</li>
+    <li>Щойно з'являється інтернет, черга сама відправляється в таблицю.</li>
+    <li>Якщо вкладку закрили офлайн, незбережені зміни відправляться при наступному відкритті застосунку (з інтернетом), після чого дані оновляться.</li>
+    <li>Відкрити застосунок з нуля без інтернету не можна (обмеження Google Apps Script).</li>
+    <li>Якщо сервер не приймає якусь зміну — кнопки «Повторити» і «Пропустити».</li>
+  </ul>
+
+  <h2>Аркуш «Проєкти»</h2>
+  <ul>
+    <li>Проєкти можна додавати й перейменовувати.</li>
+    <li>Натискання на проєкт показує його задачі деревом; туди можна додати задачу.</li>
+  </ul>
+
+  <h2>Аркуш «Налаштування»</h2>
+  <ul>
+    <li>Угорі — кнопки переходу на окремі сторінки: «📋 Правила застосунку», «🧩 Поля сторінки редагування», «🏷 Статуси», «🔘 Кнопки дій задачі». На кожній з них угорі — «← Налаштування».</li>
+    <li>«Останні виконані» — скільки годин (за замовчуванням 24).</li>
+    <li>Тема: світла / темна.</li>
+    <li>Сторінка «Поля сторінки редагування» — порядок полів на сторінці редагування задачі (↑ ↓).</li>
+    <li>Сторінка «Кнопки дій задачі»: показувати чи ні (☑) і порядок (↑ ↓) кнопок, що з'являються після натискання на задачу.</li>
+    <li>Сторінка «Статуси»: назва, колір, «Виконано», «GTD» (робочий), порядок, додавання, видалення (лише якщо статус не використовується).</li>
+  </ul>
+
+  <h2>Ця сторінка</h2>
+  <ul>
+    <li>Сторінка правил оновлюється після кожного нового побажання.</li>
+  </ul>
+</section>
+
+  </main>
+
+  <!-- ===== Сторінка редагування задачі ===== -->
+  <form id="edit-page" class="editor" hidden autocomplete="off" novalidate>
+    <header class="editor-bar">
+      <button type="button" class="icon-btn" data-close aria-label="Вийти без збереження" title="Вийти без збереження">←</button>
+      <h2>Задача</h2>
+      <button type="submit" class="btn btn-primary btn-save">Зберегти</button>
+    </header>
+
+    <div class="editor-body">
+      <!-- Порядок полів задається в «Налаштуваннях» (data-field) -->
+      <div id="edit-fields" class="edit-fields">
+        <label class="field" data-field="title">Назва
+          <input name="title" type="text" maxlength="500">
+        </label>
+
+        <label class="check-field" data-field="favorite"><input type="checkbox" name="is_favorite"> ★ Фейворит</label>
+
+        <label class="field ef-half" data-field="status">Статус
+          <select name="status_id"></select>
+        </label>
+
+        <label class="field ef-half" data-field="priority">Пріоритет
+          <select name="priority">
+            <option value="">—</option>
+            <option>Низький</option>
+            <option>Середній</option>
+            <option>Високий</option>
+          </select>
+        </label>
+
+        <label class="field ef-half" data-field="due">Термін
+          <input name="due_date" type="date">
+        </label>
+
+        <div class="field" data-field="repeat">Повторення
+          <div class="repeat-row">
+            <select name="repeat_unit">
+              <option value="">Не повторювати</option>
+              <option value="d">Щодня</option>
+              <option value="w">Щотижня</option>
+              <option value="m">Щомісяця</option>
+              <option value="y">Щороку</option>
+            </select>
+            <label class="repeat-n">кожні <input name="repeat_n" type="number" min="1" max="999" value="1" inputmode="numeric"></label>
+          </div>
+        </div>
+
+        <label class="field ef-half" data-field="project">Проєкт
+          <select name="project_id"></select>
+        </label>
+
+        <div class="field" data-field="parent">Надзадача
+          <button type="button" id="edit-parent" class="parent-link"></button>
+        </div>
+
+        <div class="field" data-field="children">Підзадачі
+          <div id="edit-children" class="child-links"></div>
+        </div>
+
+        <label class="field" data-field="tags">Теги (через кому)
+          <input name="tags" type="text" maxlength="300">
+        </label>
+
+        <div class="field" data-field="prev">Попередні задачі (мають бути виконані перед цією)
+          <input id="prev-search" class="pick-search" type="search" placeholder="Пошук за назвою">
+          <div id="prev-list" class="pick-list"></div>
+        </div>
+
+        <label class="field" data-field="description">Опис
+          <textarea name="description" rows="5"></textarea>
+        </label>
+
+        <label class="field" data-field="gtd_mode">Підзадачі в GTD
+          <select name="gtd_mode">
+            <option value="">По черзі — лише наступна підзадача</option>
+            <option value="all">Показувати всі підзадачі одразу</option>
+            <option value="hide">Не показувати (разом з підзадачами)</option>
+          </select>
+        </label>
+      </div>
+
+      <p id="edit-meta" class="meta-info"></p>
+
+      <button type="button" class="btn btn-danger btn-wide" data-archive>Видалити задачу</button>
+    </div>
+  </form>
+
+  <script>
+/* PWA-обгортка: замінює google.script.* (Apps Script) на запити до API та історію браузера,
+   зберігає копію даних на телефоні, щоб застосунок відкривався без інтернету. */
+(function () {
+  'use strict';
+  var API_URL = '__API_NOT_SET__';
+  var TOKEN_KEY = 'todo_api_token';
+  var SNAP_KEY = 'todo_snapshot_v1';
+
+  // Ключ доступу приходить один раз у посиланні …?k=КЛЮЧ і зберігається на пристрої
+  try {
+    var u = new URL(location.href);
+    var k = u.searchParams.get('k');
+    if (k) {
+      localStorage.setItem(TOKEN_KEY, k);
+      u.searchParams.delete('k');
+      history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+    }
+  } catch (e) {}
+  function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  window.PWA_HAS_TOKEN = !!token();
+
+  function rpc(fn, args) {
+    return fetch(API_URL, {
+      method: 'POST',
+      // text/plain — «простий» запит без попередньої перевірки CORS
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: token(), fn: fn, args: args || [] }),
+      redirect: 'follow',
+      cache: 'no-store'
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'Помилка сервера');
+      return j.result;
+    });
+  }
+
+  function makeRunner() {
+    var ok = function () {}, fail = function () {};
+    var target = {};
+    var proxy = new Proxy(target, {
+      get: function (_, name) {
+        if (name === 'withSuccessHandler') return function (f) { ok = f; return proxy; };
+        if (name === 'withFailureHandler') return function (f) { fail = f; return proxy; };
+        if (name === 'withUserObject') return function () { return proxy; };
+        return function () { rpc(String(name), Array.prototype.slice.call(arguments)).then(ok, fail); };
+      }
+    });
+    return proxy;
+  }
+
+  var changeHandler = null;
+  window.addEventListener('popstate', function (e) {
+    if (changeHandler) changeHandler({ state: e.state, location: { hash: location.hash.slice(1), parameter: {} } });
+  });
+
+  window.google = {
+    script: {
+      get run() { return makeRunner(); },
+      history: {
+        push: function (state, params, hash) { history.pushState(state, '', '#' + (hash || '')); },
+        replace: function (state, params, hash) { history.replaceState(state, '', '#' + (hash || '')); },
+        setChangeHandler: function (f) { changeHandler = f; }
+      },
+      url: {
+        getLocation: function (cb) { cb({ hash: location.hash.slice(1), parameter: {}, parameters: {} }); }
+      }
+    }
+  };
+
+  // Остання копія даних з пристрою — застосунок відкривається одразу, навіть офлайн
+  try {
+    var snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+    window.INITIAL_DATA = (snap && snap.tasks) ? snap : null;
+  } catch (e) { window.INITIAL_DATA = null; }
+  window.PWA_SNAP_KEY = SNAP_KEY;
+})();
+
+</script>
+  <!-- Порядок важливий: Core перший, App останній -->
+  <script>
+/* Core — спільний стан, черга збереження на сервер, допоміжні функції, дії з задачами */
+'use strict';
+
+// ===========================================================================
+// Стан (усі дані — в пам'яті, зміни оптимістичні)
+// ===========================================================================
+
+const state = { tasks: [], statuses: [], projects: [], settings: {} };
+// completedMode: 0 — без виконаних, 1 — + останні виконані, 2 — усі виконані
+const view = { completedMode: 0, onlyFavorites: false, gtdOnlyFavorites: false, gtdOrder: [], editorFields: [], actionButtons: null, recentHours: 24 };
+const ui = { openId: null, gtdAddTop: false, addingUnder: null, addingAfter: null, chainLast: null, cutId: null, editingId: null, projectId: null, renaming: false };
+
+// Розгорнуті групи (пам'ятаємо на цьому пристрої)
+const expanded = (function () {
+  try { return JSON.parse(localStorage.getItem('todo_expanded') || '{}') || {}; } catch (e) { return {}; }
+})();
+function saveExpanded() {
+  try { localStorage.setItem('todo_expanded', JSON.stringify(expanded)); } catch (e) {}
+}
+const idMap = Object.create(null);          // тимчасовий id -> id з сервера
+const prevStatusById = Object.create(null); // для «повернути в роботу» — попередній статус
+const NBSP = String.fromCharCode(160);
+
+function $(id) { return document.getElementById(id); }
+const els = {
+  list: $('task-list'), empty: $('empty-state'),
+  chipCompleted: $('chip-completed'), chipFavorites: $('chip-favorites'), 
+  actionsCfg: $('actions-cfg'),
+  btnUndo: document.querySelectorAll('[data-undo]'), btnRedo: document.querySelectorAll('[data-redo]'),
+  chipGtdFavorites: $('chip-gtd-favorites'), chipGtdAdd: $('chip-gtd-add'),
+  editFields: $('edit-fields'), fieldOrder: $('field-order'),
+  setRecent: $('set-recent-hours'), setTheme: $('set-theme'),
+  statusList: $('status-list'), statusAdd: $('status-add'),
+  form: $('new-task-form'), input: $('new-task-title'),
+  gtdList: $('gtd-list'), gtdEmpty: $('gtd-empty'),
+  save: $('save-status'),
+  projListView: $('projects-list-view'), projForm: $('new-project-form'), projInput: $('new-project-name'),
+  projList: $('project-list'), projEmpty: $('projects-empty'),
+  projView: $('project-view'), projBack: $('project-back'), projTitle: $('project-title'),
+  projRename: $('project-rename'), projTaskForm: $('project-task-form'), projTaskInput: $('project-task-title'),
+  projTasks: $('project-tasks'), projTasksEmpty: $('project-empty'),
+  editor: $('edit-page'), prevSearch: $('prev-search'), prevList: $('prev-list'), editMeta: $('edit-meta')
+};
+
+// ===========================================================================
+// Сервер: виклики + послідовна черга збереження
+// ===========================================================================
+
+function call(fn) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  return new Promise(function (resolve, reject) {
+    const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+    runner[fn].apply(runner, args);
+  });
+}
+
+// Черга — це дані {fn, args, bind}, а не функції: її можна зберегти в пам'яті телефону
+// (localStorage) і відправити пізніше, коли з'явиться інтернет.
+const QUEUE_KEY = 'todo_queue_v1';
+const queue = [];
+let running = false;
+let failed = false;
+let offline = false;
+let afterSync = null;      // що зробити, коли черга з минулого сеансу відправлена
+let queueLoaded = false;
+
+/** Ставить виклик сервера в чергу. bind — тимчасовий id, якому сервер дасть справжній; after — що зробити з відповіддю. */
+function enqueueCall(fn, args, opts) {
+  opts = opts || {};
+  queue.push({
+    fn: fn,
+    args: JSON.parse(JSON.stringify(args || [])),
+    bind: opts.bind || null,
+    after: opts.after || null
+  });
+  persistQueue();
+  setSave('saving');
+  pump();
+}
+
+function persistQueue() {
+  try {
+    if (!queue.length) { localStorage.removeItem(QUEUE_KEY); return; }
+    localStorage.setItem(QUEUE_KEY, JSON.stringify({
+      q: queue.map(function (e) { return { fn: e.fn, args: e.args, bind: e.bind }; }),
+      idMap: idMap
+    }));
+  } catch (e) {}
+}
+
+/** Зміни, що не встигли відправитися в минулому сеансі (офлайн). Повертає їх кількість. */
+function loadPersistedQueue() {
+  if (queueLoaded) return 0;
+  queueLoaded = true;
+  try {
+    const d = JSON.parse(localStorage.getItem(QUEUE_KEY) || 'null');
+    if (!d || !d.q || !d.q.length) return 0;
+    Object.keys(d.idMap || {}).forEach(function (k) { idMap[k] = d.idMap[k]; });
+    d.q.forEach(function (e) { queue.push({ fn: e.fn, args: e.args, bind: e.bind || null, after: null }); });
+    return d.q.length;
+  } catch (e) { return 0; }
+}
+
+/** Тимчасові id (tmp-…) замінюються на справжні в момент відправки — також у рядках через кому. */
+function mapArg(v) {
+  if (typeof v === 'string') {
+    if (v.indexOf('tmp-') === -1) return v;
+    return v.split(',').map(function (x) { return realId(x); }).join(',');
+  }
+  if (Array.isArray(v)) return v.map(mapArg);
+  if (v && typeof v === 'object') {
+    const o = {};
+    Object.keys(v).forEach(function (k) { o[k] = mapArg(v[k]); });
+    return o;
+  }
+  return v;
+}
+
+function isNetworkError(err) {
+  if (navigator.onLine === false) return true;
+  const m = String((err && err.message) || err || '');
+  return /network|connection|http 0|failed to fetch|timed? ?out|offline|load failed/i.test(m);
+}
+
+async function pump() {
+  if (running || failed) return;
+  running = true;
+  while (queue.length) {
+    if (navigator.onLine === false) { running = false; goOffline(); return; }
+    const e = queue[0];
+    try {
+      const res = await call.apply(null, [e.fn].concat(mapArg(e.args)));
+      if (e.bind && res && res.id) idMap[e.bind] = res.id;
+      queue.shift();
+      persistQueue();
+      offline = false;
+      if (e.after) { try { e.after(res); } catch (x) {} }
+    } catch (err) {
+      running = false;
+      if (isNetworkError(err)) { goOffline(); return; }
+      failed = true;
+      setSave('error', (err && err.message) || String(err));
+      return;
+    }
+  }
+  running = false;
+  offline = false;
+  setSave('saved');
+  if (afterSync) { const f = afterSync; afterSync = null; f(); }
+}
+
+function goOffline() {
+  offline = true;
+  setSave('offline');
+}
+
+function retry() {
+  failed = false;
+  setSave('saving');
+  pump();
+}
+
+/** Пропустити зміну, яку сервер не приймає (щоб вона не блокувала решту). */
+function skipFailed() {
+  queue.shift();
+  persistQueue();
+  retry();
+}
+
+// Інтернет з'явився — відправляємо чергу; і про всяк випадок пробуємо кожні 20 с
+window.addEventListener('online', function () { if (queue.length) { setSave('saving'); pump(); } });
+window.addEventListener('offline', function () { if (queue.length) goOffline(); });
+setInterval(function () {
+  if (queue.length && !running && !failed && navigator.onLine !== false) pump();
+}, 20000);
+
+let savedTimer = null;
+function setSave(kind, message) {
+  clearTimeout(savedTimer);
+  els.save.className = 'save-status ' + kind;
+  els.save.replaceChildren();
+  if (kind === 'saving') {
+    els.save.append(queue.length > 1 ? ('Зберігаю… (' + queue.length + ')') : 'Зберігаю…');
+  } else if (kind === 'saved') {
+    els.save.append('Збережено');
+    savedTimer = setTimeout(function () { els.save.replaceChildren(); els.save.className = 'save-status'; }, 2000);
+  } else if (kind === 'offline') {
+    els.save.append('Офлайн · змін чекають: ' + queue.length);
+  } else if (kind === 'error') {
+    els.save.append('Помилка: ' + message);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Повторити';
+    btn.addEventListener('click', retry);
+    els.save.append(btn);
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.textContent = 'Пропустити';
+    skip.title = 'Відкинути цю зміну й відправити решту';
+    skip.addEventListener('click', skipFailed);
+    els.save.append(skip);
+  }
+}
+
+function realId(id) { return (id && idMap[id]) || id; }
+
+/** Замінює тимчасові id у полях-посиланнях на справжні (на момент відправки). */
+function mapIds(patch) {
+  const out = Object.assign({}, patch);
+  if ('parent_id' in out) out.parent_id = realId(out.parent_id);
+  if ('project_id' in out) out.project_id = realId(out.project_id);
+  if (out.prev_task_ids) {
+    out.prev_task_ids = String(out.prev_task_ids).split(',').map(function (x) { return realId(x.trim()); }).join(',');
+  }
+  return out;
+}
+
+// Підтягуємо з сервера лише поля, які він обчислює
+const SERVER_FIELDS = ['sort_order', 'created_at', 'updated_at', 'completed_at'];
+function mergeFromServer(obj, saved) {
+  if (!obj || !saved) return;
+  SERVER_FIELDS.forEach(function (k) { if (k in saved) obj[k] = saved[k]; });
+}
+
+function saveSettingLater(key, value) {
+  enqueueCall('saveSetting', [key, value]);
+}
+
+
+// ===========================================================================
+// Допоміжні
+// ===========================================================================
+
+function isTrue(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+
+function getTask(id) {
+  for (let i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i];
+  return null;
+}
+
+function getProject(id) {
+  return state.projects.find(function (p) { return p.id === id; }) || null;
+}
+
+function statusById(id) {
+  return state.statuses.find(function (s) { return s.id === id; }) || null;
+}
+
+function isDone(t) {
+  const s = statusById(t.status_id);
+  return !!(s && s.is_done);
+}
+
+function doneStatusId() {
+  const s = state.statuses.find(function (x) { return x.is_done; });
+  return s ? s.id : null;
+}
+
+function defaultStatusId() {
+  const s = state.statuses.find(function (x) { return !x.is_done; }) || state.statuses[0];
+  return s ? s.id : '';
+}
+
+function firstActiveStatusId() {
+  const s = state.statuses.find(function (x) { return x.is_active && !x.is_done; });
+  return s ? s.id : defaultStatusId();
+}
+
+function liveTasks() {
+  return state.tasks.filter(function (t) { return !t.is_archived; });
+}
+
+/** Індекс дерева для набору задач: parent_id -> відсортовані діти. Сироти стають кореневими. */
+function buildIndex(tasks) {
+  const list = tasks || liveTasks();
+  const ids = Object.create(null);
+  list.forEach(function (t) { ids[t.id] = true; });
+  const idx = Object.create(null);
+  list.forEach(function (t) {
+    const p = (t.parent_id && ids[t.parent_id]) ? t.parent_id : '';
+    (idx[p] = idx[p] || []).push(t);
+  });
+  Object.keys(idx).forEach(function (k) {
+    idx[k].sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+  });
+  return idx;
+}
+
+function splitIds(s) {
+  return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
+function isBlocked(t) {
+  return splitIds(t.prev_task_ids).some(function (pid) {
+    const p = getTask(pid);
+    return p && !p.is_archived && !isDone(p);
+  });
+}
+
+/** Робоча задача для GTD: статус позначений «GTD» (is_active), не виконаний, не заблокована попередніми. */
+function isWorking(t) {
+  const s = statusById(t.status_id);
+  if (!s || s.is_done || !s.is_active) return false;
+  return !isBlocked(t);
+}
+
+/** Виконана за останні view.recentHours годин. */
+function isRecentDone(t) {
+  if (!t.completed_at) return false;
+  const d = new Date(t.completed_at);
+  return !isNaN(d) && (Date.now() - d.getTime()) <= view.recentHours * 36e5;
+}
+
+function descendantIds(id, idx) {
+  const out = [];
+  (function walk(pid) {
+    (idx[pid] || []).forEach(function (c) { out.push(c.id); walk(c.id); });
+  })(id);
+  return out;
+}
+
+/** Чи залежить задача aId (через ланцюжок попередніх) від targetId. */
+function dependsOn(aId, targetId, seen) {
+  const a = getTask(aId);
+  if (!a) return false;
+  return splitIds(a.prev_task_ids).some(function (p) {
+    if (p === targetId) return true;
+    if (seen[p]) return false;
+    seen[p] = true;
+    return dependsOn(p, targetId, seen);
+  });
+}
+
+/** Фільтр дерева: задача видима, якщо проходить умову або має видимих нащадків. */
+function treeFilter(idx, keep) {
+  const memo = Object.create(null);
+  return function vis(t) {
+    if (t.id in memo) return memo[t.id];
+    memo[t.id] = false;
+    const v = keep(t) || (idx[t.id] || []).some(vis);
+    memo[t.id] = v;
+    return v;
+  };
+}
+
+function todayStr() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+function formatDate(s) {
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[3] + '.' + m[2]) : s;
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function nowIso() { return new Date().toISOString(); }
+
+function tempId() {
+  return 'tmp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// ===========================================================================
+// Перемальовування всіх аркушів
+// ===========================================================================
+
+function renderAll() {
+  renderTasks();
+  renderGtd();
+  renderProjects();
+  const sub = document.querySelector('.page:not([hidden]) .sub-input input');
+  if (sub && document.activeElement !== sub) sub.focus();
+}
+
+// ===========================================================================
+// Дії з задачами (CRUD)
+// ===========================================================================
+
+/**
+ * Що підзадача бере від надзадачі: проєкт, термін і ★ (лише непорожні значення —
+ * власні дані підзадачі не стираються, якщо в надзадачі поле порожнє).
+ */
+function inheritFromParent(parent) {
+  const out = {};
+  if (!parent) return out;
+  if (parent.project_id) out.project_id = parent.project_id;
+  if (parent.due_date) out.due_date = parent.due_date;
+  if (parent.is_favorite) out.is_favorite = true;
+  return out;
+}
+
+/** Переносить задачу під іншу надзадачу ('' — у корінь) з успадкуванням полів. */
+function reparentTask(t, newParentId, sortOrder) {
+  const patch = { parent_id: newParentId, sort_order: sortOrder };
+  const inh = inheritFromParent(newParentId ? getTask(newParentId) : null);
+  Object.keys(inh).forEach(function (k) {
+    const old = (typeof inh[k] === 'boolean') ? !!t[k] : (t[k] || '');
+    if (old !== inh[k]) patch[k] = inh[k];
+  });
+  // Новий проєкт переходить і на підзадачі, що були в тому ж проєкті
+  const cascade = [];
+  if ('project_id' in patch) {
+    const oldProject = t.project_id || '';
+    descendantIds(t.id, buildIndex()).forEach(function (d) {
+      const dt = getTask(d);
+      if (dt && (dt.project_id || '') === oldProject) cascade.push(d);
+    });
+  }
+  updateTask(t.id, patch);
+  cascade.forEach(function (d) { updateTask(d, { project_id: patch.project_id }); });
+}
+
+/** Порядок «на початок» серед підзадач parentId. */
+function firstOrder(parentId) {
+  const sibs = liveTasks().filter(function (t) { return (t.parent_id || '') === (parentId || ''); });
+  if (!sibs.length) return 1000;
+  return Math.min.apply(null, sibs.map(function (t) { return Number(t.sort_order) || 0; })) - 1000;
+}
+
+/** Порядок «одразу після задачі t» (між нею і наступною сусідньою). */
+function orderAfter(t) {
+  const o = Number(t.sort_order) || 0;
+  const next = liveTasks()
+    .filter(function (x) { return (x.parent_id || '') === (t.parent_id || '') && x.id !== t.id && (Number(x.sort_order) || 0) > o; })
+    .sort(function (a, b) { return a.sort_order - b.sort_order; })[0];
+  return next ? (o + Number(next.sort_order)) / 2 : o + 1000;
+}
+
+function createTask(title, parentId, projectId, sortOrder) {
+  parentId = parentId || '';
+  const parent = parentId ? getTask(parentId) : null;
+  const inh = inheritFromParent(parent);
+  const project = parent ? (parent.project_id || '') : (projectId || '');
+  const maxOrder = liveTasks()
+    .filter(function (t) { return (t.parent_id || '') === parentId; })
+    .reduce(function (m, t) { return Math.max(m, t.sort_order || 0); }, 0);
+
+  const now = nowIso();
+  const task = {
+    id: tempId(),
+    title: title,
+    status_id: defaultStatusId(),
+    parent_id: parentId,
+    project_id: project,
+    sort_order: (typeof sortOrder === 'number') ? sortOrder : maxOrder + 1000,
+    prev_task_ids: '',
+    description: '',
+    priority: '',
+    due_date: inh.due_date || '',
+    tags: '',
+    created_at: now,
+    updated_at: now,
+    completed_at: '',
+    is_archived: false,
+    is_favorite: !!inh.is_favorite,
+    hide_subtasks_gtd: false,
+    gtd_mode: '',
+    repeat: ''
+  };
+  state.tasks.push(task);
+  renderAll();
+
+  const localId = task.id;
+  enqueueCall('createTask', [{
+    title: task.title,
+    status_id: task.status_id,
+    parent_id: parentId,
+    project_id: project,
+    due_date: task.due_date,
+    is_favorite: task.is_favorite,
+    sort_order: (typeof sortOrder === 'number') ? sortOrder : ''
+  }], { bind: localId, after: function (saved) { mergeFromServer(task, saved); } });
+  record(function () { archiveTask(task.id); }, function () { restoreTasks([task.id]); });
+  return task;
+}
+
+// ===========================================================================
+// Відмінити / повернути (↶ ↷). Дії, зроблені за один раз (напр. перенесення з
+// підзадачами), об'єднуються в один крок. Працює для змін задач: створення,
+// редагування, виконання, пересування, вирізання/вставлення, видалення, порядок GTD.
+// ===========================================================================
+
+const hist = { undo: [], redo: [], suppress: false, group: null };
+const HIST_LIMIT = 50;
+
+function record(undoFn, redoFn) {
+  if (hist.suppress) return;
+  if (!hist.group) {
+    hist.group = { undo: [], redo: [] };
+    hist.undo.push(hist.group);
+    if (hist.undo.length > HIST_LIMIT) hist.undo.shift();
+    hist.redo.length = 0;
+    setTimeout(function () { hist.group = null; }, 0);
+  }
+  hist.group.undo.push(undoFn);
+  hist.group.redo.push(redoFn);
+  syncUndoButtons();
+}
+
+function runSilently(fn) {
+  const was = hist.suppress;
+  hist.suppress = true;
+  try { fn(); } finally { hist.suppress = was; }
+}
+
+function undoLast() {
+  const g = hist.undo.pop();
+  if (!g) return;
+  hist.group = null;
+  runSilently(function () { g.undo.slice().reverse().forEach(function (f) { f(); }); });
+  hist.redo.push(g);
+  syncUndoButtons();
+  renderAll();
+}
+
+function redoLast() {
+  const g = hist.redo.pop();
+  if (!g) return;
+  hist.group = null;
+  runSilently(function () { g.redo.forEach(function (f) { f(); }); });
+  hist.undo.push(g);
+  syncUndoButtons();
+  renderAll();
+}
+
+function syncUndoButtons() {
+  els.btnUndo.forEach(function (b) { b.disabled = !hist.undo.length; });
+  els.btnRedo.forEach(function (b) { b.disabled = !hist.redo.length; });
+}
+
+/** Повернути видалені задачі (з аркуша Tasks_Deleted). */
+function restoreTasks(ids) {
+  ids = ids.filter(function (x) { return getTask(x); });
+  if (!ids.length) return;
+  ids.forEach(function (x) { getTask(x).is_archived = false; });
+  renderAll();
+  enqueueCall('restoreTasks', [ids]);
+}
+
+function updateTask(id, patch) {
+  const t = getTask(id);
+  if (!t) return;
+  // Регулярна задача стає виконаною → у неї знімається повторення і створюється наступна
+  let repeatNext = null;
+  if (!hist.suppress && 'status_id' in patch && !isDone(t)) {
+    const ns = statusById(patch.status_id);
+    const rep = ('repeat' in patch) ? patch.repeat : t.repeat;
+    if (ns && ns.is_done && rep) {
+      repeatNext = { repeat: rep, due: ('due_date' in patch ? patch.due_date : t.due_date) || '', favorite: ('is_favorite' in patch) ? patch.is_favorite : t.is_favorite };
+      patch = Object.assign({}, patch, { repeat: '' });
+    }
+  }
+  // Дата «сьогодні» → автоматично ★
+  if (patch.due_date && patch.due_date === todayStr() &&
+      (patch.is_favorite === false || (!('is_favorite' in patch) && !t.is_favorite))) {
+    patch = Object.assign({}, patch, { is_favorite: true });
+  }
+  // Для «Відмінити»: попередні значення змінених полів
+  const before = {};
+  Object.keys(patch).forEach(function (k) { before[k] = (k in t) ? t[k] : ''; });
+  const after = Object.assign({}, patch);
+  record(function () { updateTask(t.id, before); }, function () { updateTask(t.id, after); });
+  const wasDone = isDone(t);
+  Object.assign(t, patch, { updated_at: nowIso() });
+  if ('status_id' in patch) {
+    const nowDone = isDone(t);
+    if (nowDone && !wasDone) t.completed_at = nowIso();
+    if (!nowDone) t.completed_at = '';
+  }
+  renderAll();
+
+  enqueueCall('updateTask', [id, patch], { after: function (saved) { mergeFromServer(t, saved); } });
+  if (repeatNext) spawnNextRepeat(t, repeatNext);
+}
+
+/** Усі невиконані задачі з датою «сьогодні» стають ★ (при відкритті й поверненні в застосунок). */
+function autoFavoriteToday() {
+  const today = todayStr();
+  runSilently(function () { // автоматичні ★ не потрапляють у «Відмінити»
+    liveTasks().forEach(function (t) {
+      if (t.due_date === today && !t.is_favorite && !isDone(t)) updateTask(t.id, { is_favorite: true });
+    });
+  });
+}
+
+function toggleComplete(id) {
+  const t = getTask(id);
+  if (!t) return;
+  if (isDone(t)) {
+    const back = prevStatusById[id] || firstActiveStatusId();
+    delete prevStatusById[id];
+    updateTask(id, { status_id: back });
+  } else {
+    const doneId = doneStatusId();
+    if (!doneId) return;
+    prevStatusById[id] = t.status_id;
+    updateTask(id, { status_id: doneId });
+  }
+}
+
+function archiveTask(id) {
+  const t = getTask(id);
+  if (!t) return;
+  const ids = [id].concat(descendantIds(id, buildIndex()));
+  const objs = ids.map(getTask).filter(Boolean);
+  record(function () { restoreTasks(objs.map(function (o) { return o.id; })); },
+         function () { archiveTask(t.id); });
+  ids.forEach(function (x) { const task = getTask(x); if (task) task.is_archived = true; });
+  if (ids.indexOf(ui.openId) !== -1) ui.openId = null;
+  renderAll();
+  enqueueCall('archiveTask', [id]);
+}
+
+// ===========================================================================
+// Регулярні задачі: repeat = "<d|w|m|y>:<N>" — кожні N днів / тижнів / місяців / років
+// ===========================================================================
+
+const REPEAT_UNITS = {
+  d: ['щодня', 'дн.'], w: ['щотижня', 'тиж.'], m: ['щомісяця', 'міс.'], y: ['щороку', 'р.']
+};
+
+function parseRepeat(rep) {
+  const m = /^([dwmy]):(\d+)$/.exec(String(rep || ''));
+  return m ? { unit: m[1], n: Math.max(1, Number(m[2])) } : null;
+}
+
+function repeatLabel(rep) {
+  const r = parseRepeat(rep);
+  if (!r) return '';
+  return r.n === 1 ? 'Повторюється ' + REPEAT_UNITS[r.unit][0] : 'Повторюється кожні ' + r.n + ' ' + REPEAT_UNITS[r.unit][1];
+}
+
+function pad2(x) { return (x < 10 ? '0' : '') + x; }
+
+/** Дата base (YYYY-MM-DD) + k кроків. Місяць/рік: день обрізається до кінця місяця (31 → 28/30). */
+function addRepeat(base, unit, k) {
+  const p = base.split('-').map(Number);
+  let dt;
+  if (unit === 'd' || unit === 'w') {
+    dt = new Date(p[0], p[1] - 1, p[2] + (unit === 'w' ? 7 : 1) * k);
+  } else {
+    const first = new Date(p[0] + (unit === 'y' ? k : 0), p[1] - 1 + (unit === 'm' ? k : 0), 1);
+    const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    dt = new Date(first.getFullYear(), first.getMonth(), Math.min(p[2], last));
+  }
+  return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+}
+
+/** Наступна дата: від терміну з кроком, доки не стане пізнішою за сьогодні. */
+function nextRepeatDate(base, rep) {
+  const r = parseRepeat(rep);
+  const today = todayStr();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(base || '')) base = today;
+  if (!r) return base;
+  for (let k = 1; k < 100000; k++) {
+    const d = addRepeat(base, r.unit, r.n * k);
+    if (d > today) return d;
+  }
+  return today;
+}
+
+/** Копія виконаної регулярної задачі — одразу після неї, з наступною датою. */
+function spawnNextRepeat(t, info) {
+  const today = todayStr();
+  const next = createTask(t.title, t.parent_id || '', t.project_id || '', orderAfter(t));
+  updateTask(next.id, {
+    project_id: t.project_id || '',
+    description: t.description || '',
+    priority: t.priority || '',
+    tags: t.tags || '',
+    gtd_mode: t.gtd_mode || '',
+    prev_task_ids: t.prev_task_ids || '',
+    repeat: info.repeat,
+    due_date: nextRepeatDate(info.due || today, info.repeat),
+    is_favorite: !!info.favorite && info.due !== today   // автоматична ★ «сьогодні» не переходить
+  });
+}
+</script>
+
+  <script>
+/* Tasks — аркуш «Задачі»: дерево, рядок задачі, дії, пересування, меню відображення */
+'use strict';
+
+// ===========================================================================
+// Рендер
+// ===========================================================================
+
+/**
+ * Спільне дерево задач (для аркуша «Задачі» і для проєкту).
+ * Групи згортаються/розгортаються (+ / −); forceOpen — показати все розгорнутим.
+ */
+function renderTree(container, tasks, keep, forceOpen) {
+  const idx = buildIndex(tasks);
+  const vis = treeFilter(idx, keep);
+  const frag = document.createDocumentFragment();
+  let n = 0;
+
+  (function walk(pid, depth) {
+    const sibs = (idx[pid] || []).filter(vis);
+    sibs.forEach(function (t, i) {
+      n++;
+      const hasKids = (idx[t.id] || []).some(vis);
+      const open = hasKids && (forceOpen || !!expanded[t.id]);
+      frag.appendChild(renderRow(t, depth, { ctx: !keep(t), tree: true, hasKids: hasKids, open: open }));
+      if (ui.openId === t.id) frag.appendChild(renderActions(t, depth, false, sibs[i - 1] || null, sibs[i + 1] || null));
+      // Поле нової підзадачі — одразу під задачею (нові підзадачі стають на початок)
+      if (ui.addingUnder === t.id) frag.appendChild(renderAddInput('sub', t, depth + 1));
+      if (open) walk(t.id, depth + 1);
+      // Поле нової задачі «після цієї» — під усією її гілкою, на тому ж рівні
+      if (ui.addingAfter === t.id) frag.appendChild(renderAddInput('after', t, depth));
+    });
+  })('', 0);
+
+  container.replaceChildren(frag);
+  return n;
+}
+
+function keepByView(t) {
+  if (view.onlyFavorites && !t.is_favorite) return false;
+  if (isDone(t)) {
+    if (view.completedMode === 0) return false;
+    if (view.completedMode === 1) return isRecentDone(t);
+  }
+  return true;
+}
+
+/** Аркуш «Задачі». */
+function renderTasks() {
+  const live = liveTasks();
+  const n = renderTree(els.list, live, keepByView, view.onlyFavorites);
+  els.empty.hidden = n > 0;
+  els.empty.textContent = live.length
+    ? 'Немає задач для цього відображення.'
+    : 'Задач поки немає. Додай першу нижче.';
+}
+
+/** Рядок задачі: назва, дата, ★ (перемикач), ✏️ (редагування). */
+function renderRow(t, depth, opts) {
+  const id = t.id;
+  const done = isDone(t);
+  const row = el('div', 'task' + (ui.cutId === id ? ' is-cut' : ''));
+  row.dataset.id = id;
+  row.setAttribute('role', 'listitem');
+  row.style.setProperty('--depth', depth);
+  if (done) row.classList.add('is-done');
+  if (opts.ctx) row.classList.add('is-ctx');
+  if (ui.openId === id) row.classList.add('is-open');
+
+  // + / − зліва для груп (у дереві)
+  if (opts.tree) {
+    if (opts.hasKids) {
+      const tg = el('button', 'tree-toggle', opts.open ? '−' : '+');
+      tg.type = 'button';
+      tg.title = opts.open ? 'Згорнути підзадачі' : 'Розгорнути підзадачі';
+      tg.setAttribute('aria-label', tg.title);
+      tg.setAttribute('aria-expanded', opts.open ? 'true' : 'false');
+      tg.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (expanded[id]) delete expanded[id]; else expanded[id] = true;
+        saveExpanded();
+        renderAll();
+      });
+      row.appendChild(tg);
+    } else {
+      row.appendChild(el('span', 'tree-spacer'));
+    }
+  }
+
+  const main = el('div', 'task-main');
+  if (opts.crumb) main.appendChild(el('div', 'task-crumb', opts.crumb));
+  main.appendChild(el('div', 'task-title', t.title || 'Без назви'));
+  if (opts.more) main.appendChild(el('div', 'task-sub', '+' + opts.more + ' наступні'));
+  row.appendChild(main);
+
+  if (t.due_date) {
+    const overdue = t.due_date < todayStr() && !done;
+    row.appendChild(el('span', 'task-date' + (overdue ? ' overdue' : ''), formatDate(t.due_date)));
+  }
+  if (t.repeat) {
+    const rp = el('span', 'task-repeat', '🔁');
+    rp.title = repeatLabel(t.repeat);
+    rp.setAttribute('aria-label', rp.title);
+    row.appendChild(rp);
+  }
+
+  const star = el('button', 'row-btn star-btn' + (t.is_favorite ? ' on' : ''), t.is_favorite ? '★' : '☆');
+  star.type = 'button';
+  star.title = t.is_favorite ? 'Прибрати з обраних' : 'Додати в обрані';
+  star.setAttribute('aria-label', star.title);
+  star.setAttribute('aria-pressed', t.is_favorite ? 'true' : 'false');
+  star.addEventListener('click', function (e) {
+    e.stopPropagation();
+    updateTask(id, { is_favorite: !t.is_favorite });
+  });
+  row.appendChild(star);
+
+  const edit = el('button', 'row-btn edit-btn', '✏️');
+  edit.type = 'button';
+  edit.title = 'Редагувати';
+  edit.setAttribute('aria-label', 'Редагувати');
+  edit.addEventListener('click', function (e) {
+    e.stopPropagation();
+    openEditor(id);
+  });
+  row.appendChild(edit);
+
+  row.addEventListener('click', function () {
+    ui.openId = (ui.openId === id) ? null : id;
+    if (ui.addingUnder && ui.addingUnder !== id) ui.addingUnder = null;
+    if (ui.addingAfter && ui.addingAfter !== id) ui.addingAfter = null;
+    renderAll();
+  });
+
+  return row;
+}
+
+/**
+ * Іконки дій, що з'являються після натискання на задачу (без підписів).
+ * Серед них і пересування ↑ ↓ ⇤ ⇥ (prev/next — сусіди в дереві; upDown — ↑↓ для GTD).
+ */
+function renderActions(t, depth, inGtd, prev, next, upDown) {
+  const id = t.id;
+  const bar = el('div', 'actions');
+  const parent = t.parent_id ? getTask(t.parent_id) : null;
+  bar.style.setProperty('--depth', depth);
+
+  function act(icon, label, pressed, fn) {
+    const b = el('button', 'icon-act', icon);
+    b.type = 'button';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    if (pressed !== null) b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(b); });
+    bar.appendChild(b);
+    return b;
+  }
+
+  // Кнопки — у порядку й наборі зі сторінки «Кнопки дій задачі»
+  const done = isDone(t);
+  actionConfig().forEach(function (cfg) {
+    if (!cfg.on) return;
+    switch (cfg.key) {
+      case 'done':
+        act(done ? '↺' : '✓', done ? 'Повернути в роботу' : 'Виконати', null, function () { toggleComplete(id); });
+        break;
+      case 'sub':
+        act('↳', 'Додати підзадачу', null, function () { openAddInput('sub', id); });
+        break;
+      case 'after':
+        act('＋', 'Додати задачу після цієї (та сама надзадача)', null, function () { openAddInput('after', id); });
+        break;
+      case 'up':
+        if (upDown) act('↑', 'Підняти вгору', null, upDown.up || function () {}).disabled = !upDown.up;
+        else act('↑', 'Підняти вгору', null, function () { swapOrder(t, prev, true); }).disabled = !prev;
+        break;
+      case 'down':
+        if (upDown) act('↓', 'Опустити вниз', null, upDown.down || function () {}).disabled = !upDown.down;
+        else act('↓', 'Опустити вниз', null, function () { swapOrder(t, next, false); }).disabled = !next;
+        break;
+      case 'outdent': // у GTD цієї кнопки немає
+        if (!inGtd) act('⇤', 'Винести рівнем вище', null, function () { outdent(t, parent); }).disabled = !(parent && !parent.is_archived);
+        break;
+      case 'indent': // у GTD цієї кнопки немає
+        if (!inGtd) act('⇥', 'Зробити підзадачею попередньої', null, function () { indent(t, prev); }).disabled = !prev;
+        break;
+      case 'gtd': {
+        // Режим GTD по колу: по черзі → усі підзадачі → не показувати → по черзі
+        const mode = GTD_MODE_INFO[t.gtd_mode || ''] || GTD_MODE_INFO[''];
+        act(mode.icon, 'GTD: ' + mode.label + ' (натисни, щоб змінити)', !!t.gtd_mode, function () {
+          updateTask(id, { gtd_mode: mode.next });
+        });
+        break;
+      }
+      case 'cut': {
+        const cut = ui.cutId ? getTask(ui.cutId) : null;
+        if (!cut || cut.is_archived) {
+          act('✂', 'Вирізати (щоб перенести в іншу надзадачу)', null, function () { ui.cutId = id; ui.openId = null; renderAll(); });
+        } else if (cut.id === id) {
+          act('✕', 'Скасувати вирізання', true, function () { ui.cutId = null; renderAll(); });
+        } else {
+          const bad = descendantIds(cut.id, buildIndex()).indexOf(id) !== -1;
+          const b = act('📌', 'Вставити «' + (cut.title || 'Без назви') + '» сюди як підзадачу', null, function () { pasteInto(t); });
+          b.disabled = bad;
+        }
+        break;
+      }
+      case 'delete':
+        act('🗑', 'Видалити (разом з підзадачами)', null, function (b) {
+          if (!b.classList.contains('confirm')) {
+            b.classList.add('confirm');
+            b.textContent = '?';
+            b.title = 'Натисни ще раз, щоб видалити';
+            setTimeout(function () {
+              if (b.isConnected) { b.classList.remove('confirm'); b.textContent = '🗑'; }
+            }, 3000);
+            return;
+          }
+          archiveTask(id);
+        });
+        break;
+      case 'config':
+        act('⚙', 'Налаштувати ці кнопки', null, function () { ui.openId = null; renderAll(); window.goPage('actions'); });
+        break;
+    }
+  });
+
+  return bar;
+}
+
+function swapOrder(t, other, up) {
+  let a = other.sort_order || 0;
+  let b = t.sort_order || 0;
+  if (a === b) a = up ? b - 1 : b + 1;
+  updateTask(t.id, { sort_order: a });
+  updateTask(other.id, { sort_order: b });
+}
+
+function indent(t, newParent) {
+  const maxOrder = liveTasks()
+    .filter(function (x) { return x.parent_id === newParent.id && x.id !== t.id; })
+    .reduce(function (m, x) { return Math.max(m, x.sort_order || 0); }, 0);
+  expanded[newParent.id] = true;
+  saveExpanded();
+  reparentTask(t, newParent.id, maxOrder + 1000);
+}
+
+/** Стає паралельною до своєї надзадачі, одразу під нею. */
+function outdent(t, parent) {
+  const grand = parent.parent_id || '';
+  const ps = parent.sort_order || 0;
+  const after = liveTasks()
+    .filter(function (x) { return (x.parent_id || '') === grand && x.id !== parent.id && (x.sort_order || 0) > ps; })
+    .sort(function (a, b) { return a.sort_order - b.sort_order; })[0];
+  const order = after ? (ps + after.sort_order) / 2 : ps + 1000;
+  reparentTask(t, grand, order);
+}
+
+/**
+ * Дії з набором кнопок: ключ, значок, підпис (для сторінки налаштування).
+ * Порядок і видимість зберігаються в Settings_General: action_buttons = "done,sub,-gtd,…" ('-' — схована).
+ */
+const ACTIONS = [
+  ['done', '✓', 'Виконати / повернути'],
+  ['sub', '↳', 'Додати підзадачу'],
+  ['after', '＋', 'Додати задачу після цієї'],
+  ['up', '↑', 'Підняти вгору'],
+  ['down', '↓', 'Опустити вниз'],
+  ['outdent', '⇤', 'Винести рівнем вище (лише «Задачі»)'],
+  ['indent', '⇥', 'Зробити підзадачею попередньої (лише «Задачі»)'],
+  ['gtd', '⇢', 'Режим підзадач у GTD'],
+  ['cut', '✂', 'Вирізати / вставити в іншу надзадачу'],
+  ['delete', '🗑', 'Видалити'],
+  ['config', '⚙', 'Налаштувати ці кнопки']
+];
+
+/** [{key, on}] у збереженому порядку; нові кнопки — увімкнені, одразу після попередньої за замовчуванням. */
+function actionConfig() {
+  const saved = String(view.actionButtons || '').split(',').filter(Boolean).map(function (s) {
+    return { key: s.replace(/^-/, ''), on: s.charAt(0) !== '-' };
+  });
+  const known = ACTIONS.map(function (a) { return a[0]; });
+  const out = saved.filter(function (c, i, arr) {
+    return known.indexOf(c.key) !== -1 && arr.findIndex(function (x) { return x.key === c.key; }) === i;
+  });
+  known.forEach(function (k, i) {
+    if (out.some(function (c) { return c.key === k; })) return;
+    const prev = i > 0 ? out.findIndex(function (c) { return c.key === known[i - 1]; }) : -1;
+    out.splice(prev + 1, 0, { key: k, on: true });
+  });
+  return out;
+}
+
+function saveActionConfig(list) {
+  view.actionButtons = list.map(function (c) { return (c.on ? '' : '-') + c.key; }).join(',');
+  saveSettingLater('action_buttons', view.actionButtons);
+}
+
+/** Вставити вирізану задачу в t як підзадачу (на початок). */
+function pasteInto(t) {
+  const cut = getTask(ui.cutId);
+  ui.cutId = null;
+  ui.openId = null;
+  if (!cut || cut.id === t.id) { renderAll(); return; }
+  if (descendantIds(cut.id, buildIndex()).indexOf(t.id) !== -1) { renderAll(); return; }
+  expanded[t.id] = true;
+  saveExpanded();
+  reparentTask(cut, t.id, firstOrder(t.id));
+}
+
+/** Відкрити поле: 'sub' — нова підзадача t; 'after' — нова задача одразу після t (та сама надзадача). */
+function openAddInput(mode, id) {
+  ui.addingUnder = mode === 'sub' ? id : null;
+  ui.addingAfter = mode === 'after' ? id : null;
+  ui.gtdAddTop = false;
+  ui.chainLast = null;
+  ui.openId = null;
+  if (mode === 'sub') { expanded[id] = true; saveExpanded(); }
+  renderAll();
+}
+
+/**
+ * Створити задачу з поля. Кожна наступна з того самого поля стає після попередньої:
+ * 'sub' — перша на початок підзадач; 'after' — перша одразу після задачі ref.
+ */
+function addFromInput(mode, ref, title) {
+  const prev = (ui.chainLast && !ui.chainLast.is_archived) ? ui.chainLast : null;
+  let t;
+  if (mode === 'sub') {
+    t = createTask(title, ref.id, '', prev ? orderAfter(prev) : firstOrder(ref.id));
+  } else {
+    const parent = ref.parent_id ? getTask(ref.parent_id) : null;
+    const pid = (parent && !parent.is_archived) ? parent.id : '';
+    t = createTask(title, pid, pid ? '' : (ref.project_id || ''), orderAfter(prev || ref));
+  }
+  ui.chainLast = t;
+}
+
+function renderAddInput(mode, ref, depth) {
+  const wrap = el('div', 'sub-input');
+  wrap.style.setProperty('--depth', depth);
+  const input = el('input');
+  input.type = 'text';
+  input.maxLength = 500;
+  input.placeholder = mode === 'sub'
+    ? 'Підзадача для «' + (ref.title || 'Без назви') + '»'
+    : 'Нова задача після «' + (ref.title || 'Без назви') + '»';
+  input.setAttribute('enterkeyhint', 'done');
+  const isOpen = function () { return mode === 'sub' ? ui.addingUnder === ref.id : ui.addingAfter === ref.id; };
+  input.addEventListener('click', function (e) { e.stopPropagation(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (v) addFromInput(mode, ref, v); // поле лишається відкритим для наступної
+      else closeSubInput();
+    }
+    if (e.key === 'Escape') closeSubInput();
+  });
+  input.addEventListener('blur', function () {
+    setTimeout(function () {
+      const a = document.activeElement;
+      const stillTyping = a && a.closest && a.closest('.sub-input');
+      if (isOpen() && !stillTyping) {
+        if (input.value.trim()) addFromInput(mode, ref, input.value.trim());
+        closeSubInput();
+      }
+    }, 150);
+  });
+  wrap.appendChild(input);
+  return wrap;
+}
+
+/** Сумісність: поле нової підзадачі. */
+function renderSubInput(parent, depth) { return renderAddInput('sub', parent, depth); }
+
+function closeSubInput() {
+  ui.addingUnder = null;
+  ui.addingAfter = null;
+  ui.gtdAddTop = false;
+  ui.chainLast = null;
+  renderAll();
+}
+
+// ===========================================================================
+// Меню відображення
+// ===========================================================================
+
+// Підпис кнопки показує, що станеться після натискання
+const COMPLETED_LABELS = ['✓ Виконані', '✓ Всі виконані', '✓ Не виконані'];
+
+function syncViewBar() {
+  els.chipCompleted.textContent = COMPLETED_LABELS[view.completedMode];
+  els.chipCompleted.setAttribute('aria-pressed', view.completedMode > 0 ? 'true' : 'false');
+  els.chipFavorites.setAttribute('aria-pressed', view.onlyFavorites ? 'true' : 'false');
+  els.chipGtdFavorites.setAttribute('aria-pressed', view.gtdOnlyFavorites ? 'true' : 'false');
+}
+
+els.chipCompleted.addEventListener('click', function () {
+  view.completedMode = (view.completedMode + 1) % 3;
+  syncViewBar();
+  ui.openId = null;
+  renderAll();
+  saveSettingLater('completed_mode', view.completedMode);
+});
+
+els.chipFavorites.addEventListener('click', function () {
+  view.onlyFavorites = !view.onlyFavorites;
+  syncViewBar();
+  ui.openId = null;
+  renderAll();
+  saveSettingLater('only_favorites', view.onlyFavorites);
+});
+
+</script>
+
+  <script>
+/* Gtd — аркуш «GTD»: наступні дії */
+'use strict';
+
+// ===========================================================================
+// Аркуш «GTD»
+// ===========================================================================
+
+/** Режими підзадач у GTD: значок, підпис і наступний режим (для кнопки по колу). */
+const GTD_MODE_INFO = {
+  '':     { icon: '⇢', label: 'по черзі — лише наступна підзадача', next: 'all' },
+  'all':  { icon: '⇉', label: 'усі підзадачі одразу', next: 'hide' },
+  'hide': { icon: '⊘', label: 'не показувати (разом з підзадачами)', next: '' }
+};
+
+/**
+ * Аркуш «GTD»: лише конкретні наступні дії.
+ * - Надзадача не показується, поки в неї є невиконані підзадачі — замість неї
+ *   показується перша підзадача (за порядком), що дає дію; решта чекає своєї черги.
+ * - Дія — задача без невиконаних підзадач у робочому статусі (позначка «GTD»).
+ * - Режим задачі gtd_mode: '' — по черзі (лише перша підзадача, що дає дію);
+ *   'all' — усі її підзадачі одразу; 'hide' — задача не показується разом з підзадачами.
+ * - Над назвою — шлях надзадач для контексту. «Обрані» лишає тільки ★.
+ */
+function renderGtd() {
+  const idx = buildIndex();
+  const items = [];
+  const seen = Object.create(null);
+
+  // anc — id надзадач (щоб поле нової підзадачі лишалося біля своєї гілки)
+  function collect(t, crumbs, rest, anc) {
+    if (seen[t.id] || t.gtd_mode === 'hide' || isDone(t)) return false;
+    seen[t.id] = true;
+    const undone = (idx[t.id] || []).filter(function (c) { return !isDone(c); });
+    if (undone.length) {
+      const path = crumbs.concat(t.title || 'Без назви');
+      const ids = anc.concat(t.id);
+      if (t.gtd_mode === 'all') {
+        let any = false;
+        undone.forEach(function (c) { if (collect(c, path, 0, ids)) any = true; });
+        return any;
+      }
+      for (let i = 0; i < undone.length; i++) {
+        if (collect(undone[i], path, undone.length - i - 1, ids)) return true;
+      }
+      return false;
+    }
+    if (!isWorking(t)) return false;
+    items.push({ t: t, crumbs: crumbs, more: rest, anc: anc });
+    return true;
+  }
+
+  (idx[''] || []).forEach(function (t) { collect(t, [], 0, []); });
+  addTodayTasks(items, idx);
+  applyGtdOrder(items);
+
+  // Поле нової підзадачі (↳): після останньої дії цієї гілки; якщо гілки в списку вже немає — у кінці
+  const adding = ui.addingUnder ? getTask(ui.addingUnder) : null;
+  const addTop = !!(adding && ui.gtdAddTop);  // поле з кнопки «＋» — угорі списку
+  let addAfter = -1;
+  if (adding && !addTop) {
+    items.forEach(function (it, i) {
+      if (it.t.id === adding.id || it.anc.indexOf(adding.id) !== -1) addAfter = i;
+    });
+  }
+
+  // Видимі дії (з урахуванням «★ Обрані») — сусіди для ↑↓
+  const visible = items.filter(function (it) { return !view.gtdOnlyFavorites || it.t.is_favorite; });
+
+  const frag = document.createDocumentFragment();
+  if (addTop) frag.appendChild(renderSubInput(adding, 0));
+  let shown = 0;
+  let afterShown = false;
+  items.forEach(function (it, idxItem) {
+    const subHere = adding && idxItem === addAfter;
+    if (view.gtdOnlyFavorites && !it.t.is_favorite) {
+      if (subHere) frag.appendChild(renderSubInput(adding, 1));
+      return;
+    }
+    frag.appendChild(renderRow(it.t, 0, { crumb: it.crumbs.join(' › '), more: it.more, gtd: true }));
+    if (ui.openId === it.t.id) {
+      // Сусіди в дереві (за порядком) — для ↑↓ і «зробити підзадачею попередньої»
+      const sibs = idx[(it.t.parent_id && getTask(it.t.parent_id) && !getTask(it.t.parent_id).is_archived) ? it.t.parent_id : ''] || [];
+      const i = sibs.indexOf(it.t);
+      const j = visible.indexOf(it);
+      const before = visible[j - 1], after = visible[j + 1];
+      frag.appendChild(renderActions(it.t, 0, true, sibs[i - 1] || null, sibs[i + 1] || null, {
+        up: before ? function () { gtdMove(items, it, before); } : null,
+        down: after ? function () { gtdMove(items, it, after); } : null
+      }));
+    }
+    if (subHere) frag.appendChild(renderSubInput(adding, 1));
+    if (ui.addingAfter === it.t.id) { frag.appendChild(renderAddInput('after', it.t, 0)); afterShown = true; }
+    shown++;
+  });
+  // Поле «після задачі», якщо самої задачі вже немає в списку дій
+  if (ui.addingAfter && !afterShown && getTask(ui.addingAfter)) frag.appendChild(renderAddInput('after', getTask(ui.addingAfter), 0));
+  if (adding && !addTop && addAfter === -1 && !adding.is_archived) frag.appendChild(renderSubInput(adding, 1));
+
+  els.gtdList.replaceChildren(frag);
+  els.gtdEmpty.hidden = shown > 0;
+}
+
+/**
+ * Задачі з датою «сьогодні» (невиконані) завжди є в GTD — навіть якщо за правилами
+ * дій їх там немає. Ставляться за порядком дерева «Задачі».
+ */
+function addTodayTasks(items, idx) {
+  const today = todayStr();
+  const have = Object.create(null);
+  items.forEach(function (it) { have[it.t.id] = true; });
+
+  // Порядок обходу дерева (як на аркуші «Задачі»)
+  const order = Object.create(null);
+  let n = 0;
+  (function walk(pid) {
+    (idx[pid] || []).forEach(function (t) { order[t.id] = n++; walk(t.id); });
+  })('');
+
+  let added = false;
+  liveTasks().forEach(function (t) {
+    if (have[t.id] || t.due_date !== today || isDone(t) || !(t.id in order)) return;
+    const anc = [], crumbs = [];
+    let p = t.parent_id ? getTask(t.parent_id) : null;
+    while (p && !p.is_archived && anc.indexOf(p.id) === -1) {
+      anc.unshift(p.id);
+      crumbs.unshift(p.title || 'Без назви');
+      p = p.parent_id ? getTask(p.parent_id) : null;
+    }
+    items.push({ t: t, crumbs: crumbs, more: 0, anc: anc });
+    added = true;
+  });
+  if (added) items.sort(function (a, b) { return order[a.t.id] - order[b.t.id]; });
+}
+
+/**
+ * Власний порядок GTD (Settings_General: gtd_order — id через кому).
+ * Базовий порядок — як у дереві «Задачі». Дії, яким порядок задано вручну, займають
+ * ті самі місця, але між собою стоять у збереженому порядку; нові дії (яких немає
+ * в збереженому списку) лишаються на своєму місці з дерева. Дерево «Задачі» не змінюється.
+ */
+function applyGtdOrder(items) {
+  const pos = Object.create(null);
+  view.gtdOrder.forEach(function (id, i) { pos[realId(id)] = i; });
+  const slots = [], ranked = [];
+  items.forEach(function (it, i) {
+    if (it.t.id in pos) { slots.push(i); ranked.push(it); }
+  });
+  ranked.sort(function (a, b) { return pos[a.t.id] - pos[b.t.id]; });
+  slots.forEach(function (s, k) { items[s] = ranked[k]; });
+}
+
+/** ↑↓ у GTD: міняє місцями дві дії лише в порядку GTD і зберігає його. */
+function gtdMove(items, a, b) {
+  const old = view.gtdOrder.slice();
+  const list = items.slice();
+  const i = list.indexOf(a), j = list.indexOf(b);
+  list[i] = b; list[j] = a;
+  view.gtdOrder = list.map(function (it) { return it.t.id; });
+  const now = view.gtdOrder.slice();
+  const setOrder = function (o) {
+    view.gtdOrder = o.slice();
+    enqueueCall('saveSetting', ['gtd_order', o.join(',')]);
+  };
+  record(function () { setOrder(old); }, function () { setOrder(now); });
+  renderAll();
+  // тимчасові id нових задач замінюються на справжні в момент відправки
+  enqueueCall('saveSetting', ['gtd_order', view.gtdOrder.join(',')]);
+}
+
+/** Задача «Зараз» (спершу коренева); якщо її немає — створюється з ★. */
+function nowTask() {
+  const all = liveTasks().filter(function (t) { return String(t.title || '').trim().toLowerCase() === 'зараз'; });
+  const root = all.filter(function (t) { return !t.parent_id || !getTask(t.parent_id); })[0];
+  if (root || all[0]) return root || all[0];
+  const t = createTask('Зараз', '', '');
+  updateTask(t.id, { is_favorite: true, gtd_mode: 'all' });
+  return t;
+}
+
+// «＋» у GTD: нова підзадача в «Зараз» (★ успадковується від «Зараз»)
+els.chipGtdAdd.addEventListener('click', function () {
+  const now = nowTask();
+  openAddInput('sub', now.id);
+  ui.gtdAddTop = true;
+  renderAll();
+});
+
+els.chipGtdFavorites.addEventListener('click', function () {
+  view.gtdOnlyFavorites = !view.gtdOnlyFavorites;
+  syncViewBar();
+  ui.openId = null;
+  renderAll();
+  saveSettingLater('gtd_only_favorites', view.gtdOnlyFavorites);
+});
+</script>
+
+  <script>
+/* Projects — аркуш «Проєкти» */
+'use strict';
+
+// ===========================================================================
+// Проєкти
+// ===========================================================================
+
+function projectTasks(pid) {
+  return liveTasks().filter(function (t) { return t.project_id === pid; });
+}
+
+function renderProjects() {
+  if (ui.projectId && !getProject(ui.projectId)) ui.projectId = null;
+  els.projListView.hidden = !!ui.projectId;
+  els.projView.hidden = !ui.projectId;
+
+  if (!ui.projectId) {
+    const list = state.projects.slice().sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+    const frag = document.createDocumentFragment();
+    list.forEach(function (p) {
+      const tasks = projectTasks(p.id);
+      const open = tasks.filter(function (t) { return !isDone(t); }).length;
+      const row = el('div', 'proj-row');
+      row.setAttribute('role', 'listitem');
+      const dot = el('span', 'proj-dot');
+      if (p.color) dot.style.setProperty('--c', p.color);
+      row.append(dot, el('span', 'proj-name', p.name || 'Без назви'),
+        el('span', 'proj-count', tasks.length ? (open + ' з ' + tasks.length + ' відкрито') : 'порожній'),
+        el('span', 'chev', '›'));
+      row.addEventListener('click', function () { openProject(p.id); });
+      frag.appendChild(row);
+    });
+    els.projList.replaceChildren(frag);
+    els.projEmpty.hidden = list.length > 0;
+    return;
+  }
+
+  const p = getProject(ui.projectId);
+  if (!ui.renaming) els.projTitle.textContent = p.name || 'Без назви';
+  const n = renderTree(els.projTasks, projectTasks(p.id), function () { return true; });
+  els.projTasksEmpty.hidden = n > 0;
+}
+
+function openProject(id) {
+  ui.projectId = id;
+  ui.openId = null;
+  ui.addingUnder = null;
+  ui.addingAfter = null;
+  ui.renaming = false;
+  renderAll();
+  window.scrollTo(0, 0);
+}
+
+els.projBack.addEventListener('click', function () {
+  ui.projectId = null;
+  ui.renaming = false;
+  renderAll();
+});
+
+window.addEventListener('navclick', function (e) {
+  if (e.detail === 'projects' && ui.projectId) {
+    ui.projectId = null;
+    ui.renaming = false;
+    renderAll();
+  }
+});
+
+els.projRename.addEventListener('click', function () {
+  const p = getProject(ui.projectId);
+  if (!p || ui.renaming) return;
+  ui.renaming = true;
+  const input = el('input');
+  input.type = 'text';
+  input.maxLength = 200;
+  input.value = p.name || '';
+  els.projTitle.replaceChildren(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  function finish(save) {
+    if (finished) return;
+    finished = true;
+    ui.renaming = false;
+    const v = input.value.trim();
+    if (save && v && v !== p.name) updateProject(p.id, { name: v });
+    else renderAll();
+  }
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', function () { finish(true); });
+});
+
+els.projForm.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const name = els.projInput.value.trim();
+  if (!name) return;
+  createProject(name);
+  els.projInput.value = '';
+  els.projInput.focus();
+});
+
+els.projTaskForm.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const title = els.projTaskInput.value.trim();
+  if (!title || !ui.projectId) return;
+  createTask(title, '', ui.projectId);
+  els.projTaskInput.value = '';
+  els.projTaskInput.focus();
+});
+
+function createProject(name) {
+  const project = {
+    id: tempId(), name: name, status: 'Активний', color: '',
+    sort_order: state.projects.reduce(function (m, p) { return Math.max(m, p.sort_order || 0); }, 0) + 1000,
+    description: '', created_at: nowIso()
+  };
+  state.projects.push(project);
+  renderAll();
+  const localId = project.id;
+  enqueueCall('createProject', [{ name: name }], { bind: localId, after: function (saved) { mergeFromServer(project, saved); } });
+}
+
+function updateProject(id, patch) {
+  const p = getProject(id);
+  if (!p) return;
+  Object.assign(p, patch);
+  renderAll();
+  enqueueCall('updateProject', [id, patch]);
+}
+</script>
+
+  <script>
+/* Editor — сторінка редагування задачі */
+'use strict';
+
+// ===========================================================================
+// Сторінка редагування задачі
+// ===========================================================================
+
+const f = els.editor.elements;
+const archiveBtn = els.editor.querySelector('[data-archive]');
+const parentBtn = document.getElementById('edit-parent');
+const childrenBox = document.getElementById('edit-children');
+
+/** Поля сторінки редагування (порядок за замовчуванням) — їх порядок змінюється в «Налаштуваннях». */
+const EDITOR_FIELDS = [
+  ['title', 'Назва'], ['favorite', '★ Фейворит'], ['status', 'Статус'], ['priority', 'Пріоритет'],
+  ['due', 'Термін'], ['repeat', 'Повторення'], ['project', 'Проєкт'], ['parent', 'Надзадача'], ['children', 'Підзадачі'], ['tags', 'Теги'],
+  ['prev', 'Попередні задачі'], ['description', 'Опис'], ['gtd_mode', 'Підзадачі в GTD']
+];
+
+/**
+ * Збережений порядок; невідомі ключі відкидаються. Нове поле, якого ще немає у збереженому
+ * порядку, стає одразу після поля, що стоїть перед ним у порядку за замовчуванням.
+ */
+function normalizeFieldOrder(list) {
+  const known = EDITOR_FIELDS.map(function (x) { return x[0]; });
+  const out = (list || []).filter(function (k, i, a) { return known.indexOf(k) !== -1 && a.indexOf(k) === i; });
+  known.forEach(function (k, i) {
+    if (out.indexOf(k) !== -1) return;
+    const prev = i > 0 ? out.indexOf(known[i - 1]) : -1;
+    out.splice(prev + 1, 0, k);
+  });
+  return out;
+}
+
+function applyEditorOrder() {
+  view.editorFields = normalizeFieldOrder(view.editorFields);
+  view.editorFields.forEach(function (k) {
+    const node = els.editFields.querySelector('[data-field="' + k + '"]');
+    if (node) els.editFields.appendChild(node);
+  });
+}
+let archiveTimer = null;
+
+/** «кожні N» показується лише, коли вибрано повторення. */
+function syncRepeatN() {
+  f.repeat_n.closest('.repeat-n').hidden = !f.repeat_unit.value;
+}
+f.repeat_unit.addEventListener('change', syncRepeatN);
+
+function option(value, label) {
+  const o = el('option', '', label);
+  o.value = value;
+  return o;
+}
+
+function openEditor(id) {
+  const t = getTask(id);
+  if (!t) return;
+  ui.editingId = id;
+  const idx = buildIndex();
+
+  // Статус
+  f.status_id.replaceChildren();
+  state.statuses.forEach(function (s) { f.status_id.appendChild(option(s.id, s.name)); });
+
+  // Проєкт
+  f.project_id.replaceChildren(option('', '— без проєкту —'));
+  state.projects.forEach(function (p) { f.project_id.appendChild(option(p.id, p.name || 'Без назви')); });
+
+  // Надзадача: вибрати не можна — лише перейти до її редагування
+  const parent = t.parent_id ? getTask(t.parent_id) : null;
+  const hasParent = !!(parent && !parent.is_archived);
+  parentBtn.textContent = hasParent ? ((parent.title || 'Без назви') + '  ↗') : '— коренева задача —';
+  parentBtn.disabled = !hasParent;
+  parentBtn.dataset.id = hasParent ? parent.id : '';
+
+  // Підзадачі: список, кожна — перехід до її редагування
+  const kids = idx[id] || [];
+  childrenBox.replaceChildren();
+  if (!kids.length) {
+    childrenBox.appendChild(el('div', 'child-empty', '— немає —'));
+  } else {
+    kids.forEach(function (c) {
+      const b = el('button', 'parent-link child-link' + (isDone(c) ? ' is-done' : ''),
+        (isDone(c) ? '✓ ' : '') + (c.title || 'Без назви') + '  ↗');
+      b.type = 'button';
+      b.addEventListener('click', function () { openEditor(c.id); });
+      childrenBox.appendChild(b);
+    });
+  }
+
+  // Попередні задачі: усі, крім самої та тих, що від неї залежать (щоб не було циклу)
+  const selected = splitIds(t.prev_task_ids);
+  const candidates = liveTasks().filter(function (c) {
+    return c.id !== id && !dependsOn(c.id, id, Object.create(null));
+  }).sort(function (a, b) {
+    const sa = selected.indexOf(a.id) !== -1 ? 0 : 1;
+    const sb = selected.indexOf(b.id) !== -1 ? 0 : 1;
+    return sa - sb || String(a.title).localeCompare(String(b.title), 'uk');
+  });
+  els.prevList.replaceChildren();
+  candidates.forEach(function (c) {
+    const lab = el('label', 'pick');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.value = c.id;
+    cb.checked = selected.indexOf(c.id) !== -1;
+    lab.append(cb, el('span', '', (c.title || 'Без назви') + (isDone(c) ? ' ✓' : '')));
+    els.prevList.appendChild(lab);
+  });
+  els.prevSearch.value = '';
+
+  f.title.value = t.title || '';
+  f.status_id.value = t.status_id;
+  f.project_id.value = t.project_id || '';
+  f.due_date.value = t.due_date || '';
+  const rp = String(t.repeat || '').split(':');
+  f.repeat_unit.value = rp[0] || '';
+  f.repeat_n.value = rp[1] || '1';
+  syncRepeatN();
+  f.priority.value = t.priority || '';
+  f.tags.value = t.tags || '';
+  f.description.value = t.description || '';
+  f.is_favorite.checked = !!t.is_favorite;
+  f.gtd_mode.value = t.gtd_mode || '';
+
+  const meta = [];
+  if (t.created_at) meta.push('Створено: ' + formatDateTime(t.created_at));
+  if (t.completed_at) meta.push('Виконано: ' + formatDateTime(t.completed_at));
+  els.editMeta.textContent = meta.join(' · ');
+
+  resetArchiveBtn();
+  els.editor.hidden = false;
+  els.editor.scrollTop = 0;
+  document.body.classList.add('no-scroll');
+}
+
+/** Закриття без збереження — зміни у формі просто відкидаються. */
+function closeEditor() {
+  ui.editingId = null;
+  els.editor.hidden = true;
+  document.body.classList.remove('no-scroll');
+  resetArchiveBtn();
+}
+
+function resetArchiveBtn() {
+  clearTimeout(archiveTimer);
+  archiveBtn.classList.remove('confirm');
+  archiveBtn.textContent = 'Видалити задачу';
+}
+
+// Перехід до редагування надзадачі (незбережені зміни поточної задачі не зберігаються)
+parentBtn.addEventListener('click', function () {
+  const pid = parentBtn.dataset.id;
+  if (pid && getTask(pid)) openEditor(pid);
+});
+
+els.prevSearch.addEventListener('input', function () {
+  const q = els.prevSearch.value.trim().toLowerCase();
+  els.prevList.querySelectorAll('.pick').forEach(function (lab) {
+    lab.hidden = q && lab.textContent.toLowerCase().indexOf(q) === -1;
+  });
+});
+
+els.editor.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const t = getTask(ui.editingId);
+  if (!t) return closeEditor();
+
+  const title = f.title.value.trim();
+  if (!title) { f.title.focus(); return; }
+
+  const next = {
+    title: title,
+    status_id: f.status_id.value,
+    project_id: f.project_id.value,
+    due_date: f.due_date.value,
+    repeat: f.repeat_unit.value
+      ? f.repeat_unit.value + ':' + Math.max(1, Math.min(999, parseInt(f.repeat_n.value, 10) || 1))
+      : '',
+    priority: f.priority.value,
+    tags: f.tags.value.trim(),
+    description: f.description.value,
+    is_favorite: f.is_favorite.checked,
+    gtd_mode: f.gtd_mode.value,
+    prev_task_ids: Array.prototype.map.call(
+      els.prevList.querySelectorAll('input:checked'), function (cb) { return cb.value; }).join(',')
+  };
+
+  // Регулярна задача без терміну — термін «сьогодні»
+  if (next.repeat && !next.due_date) next.due_date = todayStr();
+
+  const patch = {};
+  Object.keys(next).forEach(function (k) {
+    const old = (typeof next[k] === 'boolean') ? !!t[k] : (t[k] || '');
+    if (old !== next[k]) patch[k] = next[k];
+  });
+
+  // Нова надзадача — задача стає останньою серед нових сусідів
+  if ('parent_id' in patch) {
+    patch.sort_order = liveTasks()
+      .filter(function (x) { return (x.parent_id || '') === patch.parent_id && x.id !== t.id; })
+      .reduce(function (m, x) { return Math.max(m, x.sort_order || 0); }, 0) + 1000;
+  }
+
+  // Зміна проєкту переходить і на підзадачі, що були в тому ж проєкті
+  const cascade = [];
+  if ('project_id' in patch) {
+    const oldProject = t.project_id || '';
+    descendantIds(t.id, buildIndex()).forEach(function (d) {
+      const dt = getTask(d);
+      if (dt && (dt.project_id || '') === oldProject) cascade.push(d);
+    });
+  }
+
+  const id = t.id;
+  closeEditor();
+  if (Object.keys(patch).length) updateTask(id, patch);
+  cascade.forEach(function (d) { updateTask(d, { project_id: patch.project_id }); });
+});
+
+els.editor.querySelector('[data-close]').addEventListener('click', closeEditor);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !els.editor.hidden) closeEditor();
+});
+
+archiveBtn.addEventListener('click', function () {
+  const id = ui.editingId;
+  if (!archiveBtn.classList.contains('confirm')) {
+    const n = descendantIds(id, buildIndex()).length;
+    archiveBtn.classList.add('confirm');
+    archiveBtn.textContent = n ? ('Видалити разом з підзадачами (' + n + ')?') : 'Точно видалити?';
+    archiveTimer = setTimeout(resetArchiveBtn, 4000);
+    return;
+  }
+  closeEditor();
+  archiveTask(id);
+});
+</script>
+
+  <script>
+/* Settings — аркуш «Налаштування»: загальні параметри та статуси */
+'use strict';
+
+// ===========================================================================
+// Аркуш «Налаштування»
+// ===========================================================================
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+}
+
+els.setRecent.addEventListener('change', function () {
+  let h = Math.round(Number(els.setRecent.value));
+  if (!isFinite(h) || h < 1) h = 1;
+  if (h > 720) h = 720;
+  els.setRecent.value = h;
+  if (h === view.recentHours) return;
+  view.recentHours = h;
+  renderAll();
+  saveSettingLater('recent_done_hours', h);
+});
+
+els.setTheme.addEventListener('change', function () {
+  applyTheme(els.setTheme.value);
+  saveSettingLater('theme', els.setTheme.value);
+});
+
+/** Кнопки дій задачі: показувати чи ні (☑) і порядок (↑ ↓). */
+function renderActionsCfg() {
+  const list = actionConfig();
+  const info = {};
+  ACTIONS.forEach(function (a) { info[a[0]] = a; });
+  const frag = document.createDocumentFragment();
+  list.forEach(function (c, i) {
+    const row = el('div', 'fo-row');
+    const lab = el('label', 'fo-name ac-label');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.checked = c.on;
+    cb.addEventListener('change', function () {
+      list[i].on = cb.checked;
+      saveActionConfig(list);
+      renderActionsCfg();
+      renderAll();
+    });
+    lab.appendChild(cb);
+    lab.appendChild(el('span', 'ac-ico', info[c.key][1]));
+    lab.appendChild(document.createTextNode(' ' + info[c.key][2]));
+    row.appendChild(lab);
+    [['↑', -1, 'Вище'], ['↓', 1, 'Нижче']].forEach(function (b) {
+      const btn = el('button', 'st-btn', b[0]);
+      btn.type = 'button';
+      btn.title = b[2];
+      btn.disabled = (b[1] < 0 && i === 0) || (b[1] > 0 && i === list.length - 1);
+      btn.addEventListener('click', function () {
+        const j = i + b[1];
+        const x = list[i]; list[i] = list[j]; list[j] = x;
+        saveActionConfig(list);
+        renderActionsCfg();
+        renderAll();
+      });
+      row.appendChild(btn);
+    });
+    frag.appendChild(row);
+  });
+  els.actionsCfg.replaceChildren(frag);
+}
+
+/** Порядок полів сторінки редагування: ↑ ↓ */
+function renderFieldOrder() {
+  const order = normalizeFieldOrder(view.editorFields);
+  const labels = {};
+  EDITOR_FIELDS.forEach(function (x) { labels[x[0]] = x[1]; });
+  const frag = document.createDocumentFragment();
+  order.forEach(function (k, i) {
+    const row = el('div', 'fo-row');
+    row.appendChild(el('span', 'fo-name', labels[k]));
+    [['↑', -1, 'Вище'], ['↓', 1, 'Нижче']].forEach(function (b) {
+      const btn = el('button', 'st-btn', b[0]);
+      btn.type = 'button';
+      btn.title = b[2];
+      btn.disabled = (b[1] < 0 && i === 0) || (b[1] > 0 && i === order.length - 1);
+      btn.addEventListener('click', function () { moveField(i, b[1]); });
+      row.appendChild(btn);
+    });
+    frag.appendChild(row);
+  });
+  els.fieldOrder.replaceChildren(frag);
+}
+
+function moveField(i, dir) {
+  const order = normalizeFieldOrder(view.editorFields);
+  const j = i + dir;
+  if (j < 0 || j >= order.length) return;
+  const x = order[i]; order[i] = order[j]; order[j] = x;
+  view.editorFields = order;
+  applyEditorOrder();
+  renderFieldOrder();
+  saveSettingLater('editor_fields', order.join(','));
+}
+
+function sortStatuses() {
+  state.statuses.sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+}
+
+function statusUsage(id) {
+  return liveTasks().filter(function (t) { return t.status_id === id; }).length;
+}
+
+/** Список статусів. Перемальовується лише при зміні складу/порядку, щоб не збивати введення. */
+function renderSettings() {
+  els.setRecent.value = view.recentHours;
+  els.setTheme.value = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  renderFieldOrder();
+  renderActionsCfg();
+
+  sortStatuses();
+  const frag = document.createDocumentFragment();
+  state.statuses.forEach(function (st, i) {
+    const row = el('div', 'st-row');
+
+    const color = el('input', 'st-color');
+    color.type = 'color';
+    color.value = /^#[0-9a-fA-F]{6}$/.test(st.color || '') ? st.color : '#9e9e9e';
+    color.title = 'Колір';
+    color.addEventListener('change', function () { updateStatus(st.id, { color: color.value }); });
+
+    const name = el('input', 'st-name');
+    name.type = 'text';
+    name.maxLength = 60;
+    name.value = st.name || '';
+    name.addEventListener('change', function () {
+      const v = name.value.trim();
+      if (!v) { name.value = st.name; return; }
+      if (v !== st.name) updateStatus(st.id, { name: v });
+    });
+
+    const used = statusUsage(st.id);
+    const del = el('button', 'st-btn', '🗑');
+    del.type = 'button';
+    del.disabled = used > 0 || state.statuses.length <= 1;
+    del.title = used ? ('Використовують задачі: ' + used) : 'Видалити статус';
+    del.addEventListener('click', function () {
+      if (!del.classList.contains('confirm')) {
+        del.classList.add('confirm');
+        del.textContent = '?';
+        setTimeout(function () { if (del.isConnected) { del.classList.remove('confirm'); del.textContent = '🗑'; } }, 3000);
+        return;
+      }
+      removeStatus(st.id);
+    });
+
+    const tools = el('div', 'st-tools');
+    function flag(label, key, title) {
+      const lab = el('label', 'st-flag');
+      lab.title = title;
+      const cb = el('input');
+      cb.type = 'checkbox';
+      cb.checked = !!st[key];
+      cb.addEventListener('change', function () {
+        const p = {};
+        p[key] = cb.checked;
+        updateStatus(st.id, p);
+      });
+      lab.append(cb, el('span', '', label));
+      return lab;
+    }
+    const up = el('button', 'st-btn', '↑');
+    up.type = 'button';
+    up.title = 'Вище';
+    up.disabled = i === 0;
+    up.addEventListener('click', function () { moveStatus(i, -1); });
+    const down = el('button', 'st-btn', '↓');
+    down.type = 'button';
+    down.title = 'Нижче';
+    down.disabled = i === state.statuses.length - 1;
+    down.addEventListener('click', function () { moveStatus(i, 1); });
+
+    tools.append(flag('Виконано', 'is_done', 'Статус завершеної задачі'),
+      flag('GTD', 'is_active', 'Робочий статус: задачі потрапляють у GTD'),
+      el('span', 'st-spacer'), up, down);
+
+    row.append(color, name, del, tools);
+    frag.appendChild(row);
+  });
+  els.statusList.replaceChildren(frag);
+}
+
+function updateStatus(id, patch) {
+  const st = statusById(id);
+  if (!st) return;
+  Object.assign(st, patch);
+  renderAll();
+  enqueueCall('updateStatus', [id, patch]);
+}
+
+function moveStatus(i, dir) {
+  sortStatuses();
+  const a = state.statuses[i];
+  const b = state.statuses[i + dir];
+  if (!a || !b) return;
+  let oa = a.sort_order || 0;
+  let ob = b.sort_order || 0;
+  if (oa === ob) ob = oa + dir;
+  a.sort_order = ob;
+  b.sort_order = oa;
+  renderSettings();
+  renderAll();
+  enqueueCall('updateStatus', [a.id, { sort_order: a.sort_order }]);
+  enqueueCall('updateStatus', [b.id, { sort_order: b.sort_order }]);
+}
+
+els.statusAdd.addEventListener('click', function () {
+  sortStatuses();
+  const last = state.statuses[state.statuses.length - 1];
+  const st = {
+    id: 'st_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: 'Новий статус',
+    color: '#9e9e9e',
+    sort_order: (last ? last.sort_order || 0 : 0) + 1,
+    is_done: false,
+    is_active: true
+  };
+  state.statuses.push(st);
+  renderSettings();
+  const inputs = els.statusList.querySelectorAll('.st-name');
+  const input = inputs[inputs.length - 1];
+  if (input) { input.focus(); input.select(); }
+  enqueueCall('createStatus', [st], { after: function (saved) { if (saved && saved.id !== st.id) st.id = saved.id; } });
+});
+
+function removeStatus(id) {
+  if (statusUsage(id)) return;
+  state.statuses = state.statuses.filter(function (s) { return s.id !== id; });
+  renderSettings();
+  renderAll();
+  enqueueCall('deleteStatus', [id]);
+}
+</script>
+
+  <script>
+/* App — запуск: завантаження даних і перший рендер */
+'use strict';
+
+// ===========================================================================
+// Старт
+// ===========================================================================
+
+els.form.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const title = els.input.value.trim();
+  if (!title) return;
+  createTask(title, '', '');
+  els.input.value = '';
+  els.input.focus();
+});
+
+function init(data) {
+  // Зміни з минулого сеансу (зроблені офлайн): відправити, потім оновити дані з сервера
+  const pending = loadPersistedQueue();
+  if (pending) {
+    afterSync = function () {
+      call('getInitialData').then(function (d) { init(d); }).catch(function () {});
+    };
+  }
+  state.tasks = data.tasks || [];
+  state.statuses = data.statuses || [];
+  state.projects = data.projects || [];
+  state.settings = data.settings || {};
+  const g = state.settings.general || {};
+  const cm = Number(g.completed_mode);
+  view.completedMode = (cm === 1 || cm === 2) ? cm : 0;
+  view.onlyFavorites = ('only_favorites' in g) ? isTrue(g.only_favorites) : false;
+  view.gtdOnlyFavorites = ('gtd_only_favorites' in g) ? isTrue(g.gtd_only_favorites) : false;
+  view.gtdOrder = String(g.gtd_order || '').split(',').filter(Boolean);
+  view.editorFields = String(g.editor_fields || '').split(',').filter(Boolean);
+  view.actionButtons = g.action_buttons || '';
+  applyEditorOrder();
+  const rh = Number(g.recent_done_hours);
+  view.recentHours = (isFinite(rh) && rh >= 1) ? Math.min(Math.round(rh), 720) : 24;
+  applyTheme(g.theme);
+  renderSettings();
+  syncViewBar();
+  renderAll();
+  autoFavoriteToday();
+  if (pending) { setSave('saving'); pump(); }
+}
+
+els.btnUndo.forEach(function (b) { b.addEventListener('click', undoLast); });
+els.btnRedo.forEach(function (b) { b.addEventListener('click', redoLast); });
+
+// Після повернення в застосунок (наприклад, наступного дня) — знову перевірити дати «сьогодні»
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') { autoFavoriteToday(); renderAll(); }
+});
+
+if (window.INITIAL_DATA) {
+  init(window.INITIAL_DATA);
+} else {
+  setSave('saving');
+  call('getInitialData')
+    .then(function (d) { init(d); setSave('saved'); })
+    .catch(function (err) { setSave('error', err.message || String(err)); });
+}
+</script>
+
+  <style>
+  .nav { display: flex; gap: 2px; }
+  .nav button {
+    border: 0; background: none; cursor: pointer;
+    color: var(--muted); font-size: 15px;
+    padding: 6px 10px; border-radius: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .nav button:hover { background: var(--hover); color: var(--fg); }
+  .nav button[aria-current="page"] { background: var(--hover); color: var(--fg); font-weight: 600; }
+  .nav-ico { font-size: 14px; }
+
+  /* Телефон: меню внизу екрана, іконка над підписом */
+  @media (max-width: 719px) {
+    .nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+      background: var(--bg); border-top: 1px solid var(--line);
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    }
+    .nav button {
+      flex: 1; flex-direction: column; gap: 2px;
+      min-height: 52px; padding: 4px 2px; font-size: 11px;
+    }
+    .nav button[aria-current="page"] { background: none; color: var(--accent); }
+    .nav-ico { font-size: 20px; line-height: 1; }
+  }
+</style>
+
+<script>
+(function () {
+  'use strict';
+
+  const PAGES = ['tasks', 'gtd', 'projects', 'settings', 'rules', 'fields', 'statuses', 'actions'];
+  const SUB_OF_SETTINGS = ['rules', 'fields', 'statuses', 'actions']; // окремі сторінки, що відкриваються з «Налаштувань»
+  const buttons = document.querySelectorAll('#main-nav [data-page]');
+  const sections = document.querySelectorAll('main .page');
+
+  function show(page, push) {
+    if (PAGES.indexOf(page) === -1) page = 'tasks';
+    sections.forEach(function (s) { s.hidden = s.dataset.page !== page; });
+    const navPage = SUB_OF_SETTINGS.indexOf(page) !== -1 ? 'settings' : page;
+    buttons.forEach(function (b) {
+      if (b.dataset.page === navPage) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    window.scrollTo(0, 0);
+    // Розділ потрапляє в адресу (…/exec#gtd), працює кнопка «Назад»
+    if (push) {
+      try { google.script.history.push({ page: page }, {}, page); } catch (e) {}
+    }
+  }
+
+  window.goPage = function (page) { show(page, true); };
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      show(b.dataset.page, true);
+      window.dispatchEvent(new CustomEvent('navclick', { detail: b.dataset.page }));
+    });
+  });
+
+  // Посилання між сторінками всередині застосунку (data-goto="rules" тощо)
+  document.addEventListener('click', function (e) {
+    const g = e.target.closest && e.target.closest('[data-goto]');
+    if (g) { e.preventDefault(); show(g.dataset.goto, true); }
+  });
+
+  try {
+    google.script.history.setChangeHandler(function (e) {
+      show((e.state && e.state.page) || (e.location && e.location.hash), false);
+    });
+    google.script.url.getLocation(function (loc) { show(loc.hash, false); });
+  } catch (e) {
+    show('tasks', false);
+  }
+})();
+</script>
+
+  <!-- BackGuard.html — підтвердження виходу кнопкою/жестом «Назад» на телефоні.
+     Підключено в Index.html останнім (після Nav).
+     Працює незалежно від маршрутизації застосунку: додає одну «сторожову» точку
+     в історію браузера. Коли «Назад» доходить до неї — замість виходу показується вікно. -->
+<style>
+  .bg-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+    background:rgba(0,0,0,.55);padding:24px}
+  .bg-overlay[hidden]{display:none}
+  .bg-card{max-width:320px;width:100%;border-radius:14px;padding:20px 18px 14px;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);font:inherit}
+  .bg-card h3{margin:0 0 8px;font-size:18px}
+  .bg-card p{margin:0 0 16px;opacity:.8;font-size:14px;line-height:1.4}
+  .bg-btns{display:flex;gap:10px;justify-content:flex-end}
+  .bg-btns button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid rgba(127,127,127,.4);
+    background:transparent;color:inherit;font:inherit;cursor:pointer}
+  .bg-btns .bg-stay{background:#3b82f6;border-color:#3b82f6;color:#fff}
+</style>
+
+<div class="bg-overlay" id="bg-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="bg-title">
+  <div class="bg-card" id="bg-card">
+    <h3 id="bg-title">Покинути застосунок?</h3>
+    <p id="bg-text">Ви натиснули «Назад». Залишитися чи вийти зі сторінки?</p>
+    <div class="bg-btns">
+      <button type="button" class="bg-leave" id="bg-leave">Вийти</button>
+      <button type="button" class="bg-stay" id="bg-stay">Залишитися</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var GUARD = { __backGuard: true };
+  var armed = false;      // чи стоїть сторожова точка в історії
+  var leaving = false;
+  var overlay = document.getElementById('bg-overlay');
+  var card = document.getElementById('bg-card');
+
+  // Chrome на Android пропускає точки історії, додані без дотику користувача,
+  // тому сторожа ставимо лише в обробнику дотику/кліку/клавіші.
+  function arm() {
+    if (armed || leaving) return;
+    try {
+      history.pushState(GUARD, '', location.href);
+      armed = true;
+    } catch (e) { /* історія недоступна — просто не захищаємо */ }
+  }
+
+  function themeCard() {
+    // Беремо кольори поточної теми застосунку (світла/темна).
+    var cs = getComputedStyle(document.body);
+    var bg = cs.backgroundColor;
+    if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = '#fff';
+    card.style.background = bg;
+    card.style.color = cs.color;
+  }
+
+  function showDialog() {
+    themeCard();
+    overlay.hidden = false;
+    document.getElementById('bg-stay').focus();
+  }
+  function hideDialog() { overlay.hidden = true; }
+
+  // Якщо застосунок сам додає точки історії в цьому фреймі (зміна #хешу) —
+  // позначаємо їх, щоб «Назад» між сторінками застосунку не вважався виходом.
+  window.addEventListener('hashchange', function () {
+    if (armed && !history.state) {
+      try { history.replaceState({ __bgAbove: true }, '', location.href); } catch (e) {}
+    }
+  });
+
+  window.addEventListener('popstate', function () {
+    if (leaving) return;
+    // Якщо після «Назад» ми вже НЕ на сторожовій точці — значить, її щойно зняли:
+    // це спроба вийти зі сторінки.
+    var s = history.state;
+    if (armed && !(s && (s.__backGuard || s.__bgAbove || s.page))) {   // s.page — сторінки застосунку (PWA)
+      armed = false;
+      if (!overlay.hidden) {           // друге «Назад» при відкритому вікні = вийти
+        leave();
+        return;
+      }
+      showDialog();
+    }
+  });
+
+  function stay() {
+    hideDialog();
+    arm();                             // натискання кнопки — це дотик, тож точка «рахується»
+  }
+
+  function leave() {
+    leaving = true;
+    hideDialog();
+    history.back();                    // крок за межі застосунку
+    // Якщо застосунок був першою сторінкою вкладки, «назад» нікуди вести —
+    // пробуємо закрити вкладку, інакше пояснюємо.
+    setTimeout(function () {
+      try { window.top.close(); } catch (e) {}
+      leaving = false;
+      document.getElementById('bg-text').textContent =
+        'Натисніть «Назад» ще раз — застосунок закриється (у браузері — закрийте вкладку).';
+      showDialog();
+    }, 600);
+  }
+
+  document.getElementById('bg-stay').addEventListener('click', stay);
+  document.getElementById('bg-leave').addEventListener('click', leave);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) stay(); });
+  document.addEventListener('keydown', function (e) {
+    if (!overlay.hidden && e.key === 'Escape') { e.preventDefault(); stay(); }
+  });
+
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, arm, { capture: true, passive: true });
+  });
+})();
+</script>
+
+<script>
+/* PWA: зберігати копію даних на пристрої та оновлювати її з сервера */
+(function () {
+  'use strict';
+  var timer = null;
+
+  function snapshot() {
+    timer = null;
+    try {
+      // Тимчасові id, які сервер уже замінив, записуються справжніми
+      localStorage.setItem(window.PWA_SNAP_KEY, JSON.stringify({
+        tasks: mapArg(state.tasks.filter(function (t) { return !t.is_archived; })),
+        statuses: mapArg(state.statuses),
+        projects: mapArg(state.projects),
+        settings: state.settings,
+        saved_at: new Date().toISOString()
+      }));
+    } catch (e) {}
+  }
+  function scheduleSnapshot() {
+    if (!timer) timer = setTimeout(snapshot, 400);
+  }
+
+  var origRender = renderAll;
+  renderAll = function () { origRender.apply(null, arguments); scheduleSnapshot(); };
+  var origSave = saveSettingLater;
+  saveSettingLater = function (key, value) {
+    state.settings.general = state.settings.general || {};
+    state.settings.general[key] = value;
+    origSave(key, value);
+    scheduleSnapshot();
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') snapshot();
+  });
+
+  function refresh() {
+    if (queue.length) return;            // спершу відправиться черга, потім дані оновляться самі
+    call('getInitialData').then(function (d) {
+      if (queue.length) return;
+      init(d);
+      snapshot();
+      setSave('saved');
+    }).catch(function (err) {
+      if (!isNetworkError(err)) setSave('error', (err && err.message) || String(err));
+    });
+  }
+
+  if (!window.PWA_HAS_TOKEN) {
+    setSave('error', 'Немає ключа доступу — відкрийте застосунок за посиланням з ключем');
+  } else if (window.INITIAL_DATA && navigator.onLine !== false) {
+    refresh();                           // показали копію з пристрою — тепер свіжі дані з таблиці
+  }
+  // Повернулися в застосунок з інтернетом — підтягнути зміни з іншого пристрою
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && navigator.onLine !== false && !ui.editingId) refresh();
+  });
+  window.addEventListener('online', function () { setTimeout(refresh, 1500); });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+
+</script>
+</body>
+</html>
