@@ -1,6 +1,6 @@
 /* Service worker: зберігає сам застосунок на пристрої, щоб він відкривався без інтернету.
    Дані йдуть окремо (localStorage + черга змін), запити до API тут не перехоплюються. */
-const CACHE = 'zadachi-v28-1';
+const CACHE = 'zadachi-v29-1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
