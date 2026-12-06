@@ -1,6 +1,6 @@
 /* Service worker: зберігає сам застосунок на пристрої, щоб він відкривався без інтернету.
    Дані йдуть окремо (localStorage + черга змін), запити до API тут не перехоплюються. */
-const CACHE = 'zadachi-v27-3';
+const CACHE = 'zadachi-v27-4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
     // Сторінка: спершу мережа (щоб приходили нові версії), без мережі — збережена копія
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(req.url, { cache: 'no-cache' }).then(function (res) {   // no-cache: перевірити нову версію на сервері
       const copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
       return res;
@@ -29,5 +29,5 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
-  e.respondWith(caches.match(req).then(function (r) { return r || fetch(req); }));
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (r) { return r || fetch(req); }));
 });
