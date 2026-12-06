@@ -2947,8 +2947,14 @@ if (window.INITIAL_DATA) {
   'use strict';
   var timer = null;
 
+  // Знімок пишемо лише після того, як дані справді завантажилися (щоб не зберегти порожній стан)
+  var ready = !!window.INITIAL_DATA;
+  var origInit = init;
+  init = function () { origInit.apply(null, arguments); ready = true; scheduleSnapshot(); };
+
   function snapshot() {
     timer = null;
+    if (!ready) return;
     try {
       // Тимчасові id, які сервер уже замінив, записуються справжніми
       localStorage.setItem(window.PWA_SNAP_KEY, JSON.stringify({
